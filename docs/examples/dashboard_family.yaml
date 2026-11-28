@@ -1,0 +1,29 @@
+# Family screen with the Orbit family card (tablet in landscape).
+# Since 1.2 the integration creates the "Family" dashboard by itself — you only need this example if you want to
+# build it by hand. Even shorter: in the raw configuration editor just
+#   strategy:
+#     type: custom:orbit
+#
+# Paste: Settings → Dashboards → "Add dashboard" → "New dashboard from scratch" → title "Family" → open it →
+# pencil → ⋮ → "Raw configuration editor" → replace everything with this text → Save.
+#
+# Optional:
+#   weather: your weather entity (Settings → Devices & services → Entities, search for "weather.")
+#   home:    your devices for the "Home" tab — temperature, heating, blinds, lights …
+# With only one Orbit group nothing else is needed.
+
+title: Family
+views:
+  - title: Family
+    path: family
+    icon: mdi:account-group
+    type: panel
+    cards:
+      - type: custom:orbit-family-card
+        # weather: weather.forecast_home
+        home: []
+        #  - sensor.living_room_temperature
+        #  - climate.living_room
+        #  - cover.kitchen
+        #  - cover.living_room
+        #  - light.kitchen

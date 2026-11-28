@@ -28,7 +28,7 @@
  * `strategy: { type: custom:orbit }` (baut die Seite „Familie“ von selbst).
  */
 
-const VERSION = '1.3.0';
+const VERSION = '1.3.1';
 
 const DE = {
   today: 'Heute', tasks: 'Aufgaben', calendar: 'Kalender', shopping: 'Einkauf', recipes: 'Rezepte', timer: 'Timer',
@@ -80,7 +80,8 @@ const EN = {
 const PALETTE = ['#2e7d32', '#1565c0', '#c2185b', '#ef6c00', '#6a1b9a', '#00838f', '#5d4037', '#ad1457'];
 const TIMER_PRESETS = [1, 3, 5, 8, 10, 12, 15, 20, 30, 45, 60];
 const TIMER_LABELS = [
-  ['Nudeln', '🍝'], ['Eier', '🥚'], ['Pizza', '🍕'], ['Kuchen', '🎂'], ['Tee', '🍵'], ['Reis', '🍚'], ['Pause', '⏸️'],
+  ['Nudeln', 'Pasta', '🍝'], ['Eier', 'Eggs', '🥚'], ['Pizza', 'Pizza', '🍕'], ['Kuchen', 'Cake', '🎂'],
+  ['Tee', 'Tea', '🍵'], ['Reis', 'Rice', '🍚'], ['Pause', 'Break', '⏸️'],
 ];
 const TABS = [
   ['today', 'mdi:home-heart'], ['tasks', 'mdi:checkbox-marked-circle-outline'], ['calendar', 'mdi:calendar-month'],
@@ -90,8 +91,14 @@ const TABS = [
 
 const TODAY_PANELS = ['events', 'tasks', 'done', 'shopping', 'timers', 'points', 'waste'];
 const PANEL_LABELS = {
-  events: 'Termine', tasks: 'Heute zu tun', done: 'Heute erledigt', shopping: 'Einkaufsliste', timers: 'Timer',
-  points: 'Punkte', waste: 'Müllabfuhr',
+  de: {
+    events: 'Termine', tasks: 'Heute zu tun', done: 'Heute erledigt', shopping: 'Einkaufsliste', timers: 'Timer',
+    points: 'Punkte', waste: 'Müllabfuhr',
+  },
+  en: {
+    events: 'Events', tasks: 'To do today', done: 'Done today', shopping: 'Shopping list', timers: 'Timers',
+    points: 'Points', waste: 'Bin collection',
+  },
 };
 
 function accentColor(value) {
@@ -732,7 +739,7 @@ class OrbitFamilyCard extends HTMLElement {
     return `<div class="grid two">
       <section class="panel">${timers.length ? timers.map((tm) => this._timerCard(tm, true)).join('') : `<div class="empty"><ha-icon icon="mdi:timer-sand"></ha-icon><p class="muted">${esc(this.t('no_timer'))}</p></div>`}</section>
       <section class="panel"><h3>${esc(this.t('start_timer'))}</h3>
-        <div class="chips wrap">${TIMER_LABELS.map(([l, e]) => `<button class="pill sel ${label === l ? 'on' : ''}" data-act="timer-label" data-label="${esc(l)}" data-emoji="${esc(e)}">${e} ${esc(l)}</button>`).join('')}</div>
+        <div class="chips wrap">${TIMER_LABELS.map(([de, en, e]) => [this.t('today') === 'Today' ? en : de, e]).map(([l, e]) => `<button class="pill sel ${label === l ? 'on' : ''}" data-act="timer-label" data-label="${esc(l)}" data-emoji="${esc(e)}">${e} ${esc(l)}</button>`).join('')}</div>
         <div class="add"><input id="in-timer-label" placeholder="${esc(this.t('label'))}" autocomplete="off"></div>
         <div class="presets">${TIMER_PRESETS.map((m) => `<button class="preset" data-act="timer-start" data-min="${m}">${m}<small>${esc(this.t('min'))}</small></button>`).join('')}</div>
         <form class="add" data-form="timer"><input id="in-timer-min" type="number" min="1" max="1440" placeholder="${esc(this.t('custom'))} (${esc(this.t('min'))})"><button class="pill solid" type="submit">${esc(this.t('start'))}</button></form>
@@ -1498,19 +1505,29 @@ p { margin: 0; }
 // ------------------------------------------------------------------- grafischer Editor
 
 const TAB_LABELS = {
-  today: 'Heute', tasks: 'Aufgaben', calendar: 'Kalender', shopping: 'Einkauf', recipes: 'Rezepte', timer: 'Timer',
-  home: 'Zuhause',
+  de: { today: 'Heute', tasks: 'Aufgaben', calendar: 'Kalender', shopping: 'Einkauf', recipes: 'Rezepte', timer: 'Timer', home: 'Zuhause' },
+  en: { today: 'Today', tasks: 'Tasks', calendar: 'Calendar', shopping: 'Shopping', recipes: 'Recipes', timer: 'Timer', home: 'Home' },
 };
 const EDITOR_LABELS = {
-  entry_id: 'Orbit-Gruppe (nur bei mehreren)', tabs: 'Reiter (Reihenfolge per Ziehen)', start_tab: 'Startet mit',
-  today: 'Bereiche auf „Heute“', show_header: 'Kopf mit Familienname, Datum und Uhr', show_clock: 'Uhr anzeigen',
-  title: 'Titel statt Familienname', accent: 'Farbe', weather: 'Wetter oben', home: 'Geräte im Reiter „Zuhause“',
+  de: {
+    entry_id: 'Orbit-Gruppe (nur bei mehreren)', tabs: 'Reiter (Reihenfolge per Ziehen)', start_tab: 'Startet mit',
+    today: 'Bereiche auf „Heute“', show_header: 'Kopf mit Familienname, Datum und Uhr', show_clock: 'Uhr anzeigen',
+    title: 'Titel statt Familienname', accent: 'Farbe', weather: 'Wetter oben', home: 'Geräte im Reiter „Zuhause“',
+  },
+  en: {
+    entry_id: 'Orbit group (only with several)', tabs: 'Tabs (drag to reorder)', start_tab: 'Start with',
+    today: 'Sections on “Today”', show_header: 'Header with family name, date and clock', show_clock: 'Show clock',
+    title: 'Title instead of family name', accent: 'Color', weather: 'Weather in the header', home: 'Devices on the “Home” tab',
+  },
 };
+const editorLang = (hass) => (String((hass && (hass.locale?.language || hass.language)) || 'en').startsWith('de') ? 'de' : 'en');
 
 class OrbitFamilyCardEditor extends HTMLElement {
   set hass(hass) {
+    const first = !this._hass;
     this._hass = hass;
     if (this._form) this._form.hass = hass;
+    if (first && this._form) this._render();
   }
 
   setConfig(config) {
@@ -1519,8 +1536,9 @@ class OrbitFamilyCardEditor extends HTMLElement {
   }
 
   _schema() {
-    const tabOptions = TABS.map(([k]) => ({ value: k, label: TAB_LABELS[k] }));
-    const panelOptions = TODAY_PANELS.map((k) => ({ value: k, label: PANEL_LABELS[k] }));
+    const lang = editorLang(this._hass);
+    const tabOptions = TABS.map(([k]) => ({ value: k, label: TAB_LABELS[lang][k] }));
+    const panelOptions = TODAY_PANELS.map((k) => ({ value: k, label: PANEL_LABELS[lang][k] }));
     const single = this.single;
     const schema = [{ name: 'entry_id', selector: { config_entry: { integration: 'orbit' } } }];
     if (!single) {
@@ -1546,7 +1564,7 @@ class OrbitFamilyCardEditor extends HTMLElement {
   _render() {
     if (!this._form) {
       this._form = document.createElement('ha-form');
-      this._form.computeLabel = (field) => EDITOR_LABELS[field.name] || field.name;
+      this._form.computeLabel = (field) => EDITOR_LABELS[editorLang(this._hass)][field.name] || field.name;
       this._form.addEventListener('value-changed', (ev) => {
         const config = { ...ev.detail.value };
         for (const [k, v] of Object.entries(config)) {
@@ -1569,12 +1587,12 @@ class OrbitFamilyCardEditor extends HTMLElement {
 // ------------------------------------------------------------------- Einzelkarten
 
 const SINGLE_CARDS = [
-  ['orbit-today-card', 'today', 'Orbit · Heute', 'Termine, heute zu tun, erledigt, Einkauf, Punkte'],
-  ['orbit-tasks-card', 'tasks', 'Orbit · Aufgaben', 'Aufgaben je Person mit „Wer hat’s gemacht?“'],
-  ['orbit-calendar-card', 'calendar', 'Orbit · Kalender', 'Monat und Woche, Termine eintragen und ändern'],
-  ['orbit-shopping-card', 'shopping', 'Orbit · Einkauf', 'Einkaufslisten mit Mengen'],
-  ['orbit-recipes-card', 'recipes', 'Orbit · Rezepte', 'Rezepte mit Portionen und Zutaten auf die Liste'],
-  ['orbit-timer-card', 'timer', 'Orbit · Timer', 'Küchen-Timer für die Familie'],
+  ['orbit-today-card', 'today', 'Orbit · Today', 'Events, to do today, done, shopping, points'],
+  ['orbit-tasks-card', 'tasks', 'Orbit · Tasks', 'Tasks per person with “Who did it?”'],
+  ['orbit-calendar-card', 'calendar', 'Orbit · Calendar', 'Month and week, add and change events'],
+  ['orbit-shopping-card', 'shopping', 'Orbit · Shopping', 'Shopping lists with amounts'],
+  ['orbit-recipes-card', 'recipes', 'Orbit · Recipes', 'Recipes with servings and ingredients to the list'],
+  ['orbit-timer-card', 'timer', 'Orbit · Timer', 'Kitchen timers for the family'],
 ];
 
 // ------------------------------------------------------------------- Dashboard-Vorlage
@@ -1601,9 +1619,10 @@ class OrbitDashboardStrategy {
       const w = Object.keys(hass.states).find((id) => id.startsWith('weather.'));
       if (w) card.weather = w;
     }
+    const title = editorLang(hass) === 'de' ? 'Familie' : 'Family';
     return {
-      title: 'Familie',
-      views: [{ title: 'Familie', path: 'familie', icon: 'mdi:account-group', type: 'panel', cards: [card] }],
+      title,
+      views: [{ title, path: 'familie', icon: 'mdi:account-group', type: 'panel', cards: [card] }],
     };
   }
 }
@@ -1624,7 +1643,7 @@ async function ensureFamilyDashboard() {
         const list = await hass.callWS({ type: 'lovelace/dashboards/list' });
         if (!list.some((d) => d.url_path === 'dashboard-familie')) {
           await hass.callWS({
-            type: 'lovelace/dashboards/create', url_path: 'dashboard-familie', title: 'Familie',
+            type: 'lovelace/dashboards/create', url_path: 'dashboard-familie', title: editorLang(hass) === 'de' ? 'Familie' : 'Family',
             icon: 'mdi:account-group', mode: 'storage', show_in_sidebar: true, require_admin: false,
           });
           await hass.callWS({ type: 'lovelace/config/save', url_path: 'dashboard-familie', config: { strategy: { type: 'custom:orbit' } } });
@@ -1646,8 +1665,8 @@ if (!customElements.get('orbit-family-card')) {
   window.customCards = window.customCards || [];
   window.customCards.push({
     type: 'orbit-family-card',
-    name: 'Orbit Familie',
-    description: 'Familien-Bildschirm: Heute, Aufgaben, Kalender, Einkauf, Rezepte, Timer und Zuhause.',
+    name: 'Orbit Family',
+    description: 'Family screen: today, tasks, calendar, shopping, recipes, timers and home.',
     preview: false,
   });
   for (const [tag, tab, name, description] of SINGLE_CARDS) {

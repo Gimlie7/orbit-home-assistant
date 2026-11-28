@@ -1,0 +1,112 @@
+# 2 · Using it
+
+The family dashboard is meant for the **whole family** – for example on a tablet in the kitchen. It is not tied to
+a person: whoever ticks something off picks themselves. At the top you see the family name, date, weather and clock,
+below that the tabs.
+
+Everything you do here shows up in the Orbit app right away. Changes made in the app appear here within about half a
+minute.
+
+## Today
+
+<img src="images/today.webp" width="800" alt="Today tab">
+
+* **Today’s events** and tomorrow’s.
+* **To do today** – only what is due today. Overdue tasks are folded away below (tap the red hint).
+* **Done today** – what was finished, by whom and at what time.
+* **Shopping list** – the list with the most open items; add and tick off right here.
+* **Points** – the family ranking. **Bin collection** and running **timers** if there are any.
+
+You choose which sections appear and in which order → [3 · Customizing](3-customizing.md).
+
+## Tasks
+
+<img src="images/tasks.webp" width="800" alt="Tasks tab with one column per person">
+
+One column per person plus **“Everyone”**. Add new tasks at the top: type a title, then choose **for whom**
+(everyone or specific people) and **when** (today, tomorrow, no date).
+
+**Tick off:** tap the circle.
+
+* If exactly **one** person is assigned, they get the points.
+* If **nobody** or **several** people are assigned, Orbit asks **“Who did it?”** – just tap the person.
+
+<img src="images/who-did-it.webp" width="700" alt="Who did it? with a large button per person">
+
+For repeating tasks the next one is ready immediately – just like in the app. Ticked off by mistake? Tap the green
+check again to reopen it (the points are booked back).
+
+**Open a task:** tap its title.
+
+<img src="images/task-window.webp" width="700" alt="Task with assignees and points">
+
+* Tick off **subtasks** one by one.
+* Change **Assigned to**: tap everyone or one or more people.
+* Change the **points** with − and +.
+* Mark it **Done** or **Move to tomorrow**.
+
+## Calendar
+
+A real calendar with **month** and **week**. At the top: ‹ and › to browse, **Today** jumps back, on the right switch
+between month and week and **+ New event**.
+
+<img src="images/calendar-month.webp" width="800" alt="Month view">
+
+* Events have the **color of the person** they are for; birthdays are pink, all-day events a solid bar.
+* The small ✓ number in the top right of a day: that many tasks are due that day.
+* **Tap a day** → everything on that day, with “+ New event” for exactly that day.
+
+<img src="images/calendar-day.webp" width="700" alt="Overview of one day">
+
+<img src="images/calendar-week.webp" width="800" alt="Week view">
+
+**Tap an event → change it:** title, day, time from/to, location and description can be changed and saved right
+there. Without a time the event becomes all-day.
+
+<img src="images/calendar-event.webp" width="700" alt="Changing an event">
+
+Only changeable in the app (Home Assistant shows them but locks editing): repeating events, birthdays, holidays and
+events from Outlook, Google or subscribed calendars.
+
+## Shopping
+
+<img src="images/shopping.webp" width="800" alt="Shopping list with amounts">
+
+* Switch between lists at the top (number = open items).
+* **Add with an amount:** “2 l milk”, “500 g mince”, “eggs x6”, “3 bananas” – the amount is recognized. Several at
+  once with commas: “milk, 6 eggs, butter”. Items already on the list are not added twice.
+* **Tick off:** tap the row. It moves to “Ticked off” on the right – tap it there again if it was a mistake.
+* **✎** changes name and amount or deletes the item. **“Remove ticked items”** tidies up the list.
+
+## Recipes
+
+<img src="images/recipes.webp" width="800" alt="Recipes with search and categories">
+
+Search at the top, categories below. Tap a recipe to open it:
+
+<img src="images/recipe.webp" width="800" alt="Recipe with servings and ingredients">
+
+* **Servings** with − and + – the amounts are recalculated.
+* **Add to shopping list:** tap the list you want. The ingredients are added with the recalculated amounts – without
+  duplicates.
+* **Start timer:** starts a timer with the preparation time.
+
+## Timer
+
+<img src="images/timer.webp" width="800" alt="Timer">
+
+Choose what it is for (pasta, eggs, pizza … or your own name), then tap a time – or enter your own time in minutes
+below. Running timers count down in large digits; **+1 min** extends, **Stop** ends. When one runs out, the tablet
+plays a chime and Orbit sends the usual notification to the phones.
+
+## Home
+
+<img src="images/home.webp" width="800" alt="Home with heating and blinds">
+
+Your devices from Home Assistant: temperatures, heating (− and +), blinds (up, stop, down), lights.
+The dashboard finds heating, blinds and temperature sensors by itself; choose exactly which ones appear in
+[3 · Customizing](3-customizing.md).
+
+The card follows the language of Home Assistant (English or German).
+
+Next: [3 · Customizing](3-customizing.md)

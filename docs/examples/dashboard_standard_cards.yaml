@@ -1,0 +1,172 @@
+# Kitchen dashboard with the standard Home Assistant cards only (no Orbit card) — tablet in landscape.
+#
+# Paste: Settings → Dashboards → "Add dashboard" → "New dashboard from scratch" → open it → pencil → ⋮ →
+# "Raw configuration editor" → replace everything with this text → Save.
+#
+# Adjust:
+#  1. Replace "smith_family" with your group name as it appears in the entities
+#     (Settings → Devices & services → Orbit → Entities).
+#  2. Replace the people (anna, ben, …) with your first names.
+#  3. Replace the example devices in the "Home" section with your own — or delete the section.
+# Entity names follow the language Home Assistant had when Orbit was added (English shown here).
+
+title: Kitchen
+views:
+  - title: Today
+    path: today
+    icon: mdi:home-heart
+    type: sections
+    max_columns: 3
+    sections:
+      # ------------------------------------------------------------- left: clock, today, events
+      - type: grid
+        cards:
+          - type: clock
+            clock_size: large
+            show_seconds: false
+          - type: tile
+            entity: sensor.smith_family_events_today
+            name: Events today
+            grid_options: { columns: 6 }
+          - type: tile
+            entity: sensor.smith_family_due_today
+            name: Due today
+            grid_options: { columns: 6 }
+          - type: tile
+            entity: sensor.smith_family_next_event
+            name: Next event
+            state_content: [title, state]
+            grid_options: { columns: 12 }
+          - type: tile
+            entity: sensor.smith_family_next_bin_collection
+            name: Bin collection
+            grid_options: { columns: 6 }
+          - type: tile
+            entity: sensor.smith_family_overdue
+            name: Overdue
+            color: red
+            grid_options: { columns: 6 }
+          - type: calendar
+            entities:
+              - calendar.smith_family_calendar
+            initial_view: listWeek
+            grid_options: { columns: 12, rows: 8 }
+
+      # ------------------------------------------------------------- middle: tasks
+      - type: grid
+        cards:
+          - type: heading
+            heading: Tasks
+            icon: mdi:checkbox-marked-circle-outline
+          - type: todo-list
+            entity: todo.smith_family_tasks
+            hide_completed: false
+            grid_options: { columns: 12, rows: 8 }
+          - type: heading
+            heading: Points
+            heading_style: subtitle
+          - type: tile
+            entity: sensor.smith_family_points_clara
+            name: Anna
+            grid_options: { columns: 4 }
+          - type: tile
+            entity: sensor.smith_family_points_emil
+            name: Ben
+            grid_options: { columns: 4 }
+          - type: tile
+            entity: sensor.smith_family_points_nora
+            name: Clara
+            grid_options: { columns: 4 }
+          - type: tile
+            entity: sensor.smith_family_points_paul
+            name: David
+            grid_options: { columns: 4 }
+          - type: tile
+            entity: sensor.smith_family_points_jonas
+            name: Emma
+            grid_options: { columns: 4 }
+          - type: tile
+            entity: sensor.smith_family_points_fiona
+            name: Felix
+            grid_options: { columns: 4 }
+
+      # ------------------------------------------------------------- right: shopping + home
+      - type: grid
+        cards:
+          - type: heading
+            heading: Shopping
+            icon: mdi:cart-outline
+          - type: todo-list
+            entity: todo.smith_family_shopping
+            hide_completed: false
+            grid_options: { columns: 12, rows: 6 }
+          - type: heading
+            heading: Home
+            icon: mdi:home-thermometer-outline
+          # Examples — replace with your own devices:
+          # - type: tile
+          #   entity: sensor.living_room_temperature
+          #   name: Inside
+          #   grid_options: { columns: 6 }
+          # - type: tile
+          #   entity: sensor.outside_temperature
+          #   name: Outside
+          #   grid_options: { columns: 6 }
+          # - type: thermostat
+          #   entity: climate.living_room
+          # - type: tile
+          #   entity: cover.kitchen
+          #   name: Kitchen blind
+          #   features: [{ type: cover-open-close }]
+          #   grid_options: { columns: 6 }
+          # - type: tile
+          #   entity: cover.living_room
+          #   name: Living room blind
+          #   features: [{ type: cover-open-close }]
+          #   grid_options: { columns: 6 }
+          # - type: tile
+          #   entity: light.kitchen
+          #   name: Kitchen light
+          #   grid_options: { columns: 6 }
+          - type: markdown
+            content: >-
+              Add your devices here: temperature, heating, blinds, lights
+              (see the examples in the file).
+
+  # --------------------------------------------------------------- second page: per person
+  - title: Who does what
+    path: people
+    icon: mdi:account-group
+    type: sections
+    max_columns: 3
+    sections:
+      - type: grid
+        cards:
+          - type: todo-list
+            entity: todo.smith_family_tasks_clara
+            title: Anna
+            grid_options: { columns: 12, rows: 6 }
+          - type: todo-list
+            entity: todo.smith_family_tasks_emil
+            title: Ben
+            grid_options: { columns: 12, rows: 6 }
+      - type: grid
+        cards:
+          - type: todo-list
+            entity: todo.smith_family_tasks_nora
+            title: Clara
+            grid_options: { columns: 12, rows: 6 }
+          - type: todo-list
+            entity: todo.smith_family_tasks_paul
+            title: David
+            grid_options: { columns: 12, rows: 6 }
+      - type: grid
+        cards:
+          - type: todo-list
+            entity: todo.smith_family_tasks_jonas
+            title: Emma
+            grid_options: { columns: 12, rows: 6 }
+          - type: todo-list
+            entity: todo.smith_family_tasks_fiona
+            title: Felix
+            grid_options: { columns: 12, rows: 6 }

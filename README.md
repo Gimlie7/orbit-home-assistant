@@ -1,39 +1,38 @@
-# Orbit für Home Assistant
+# Orbit for Home Assistant
 
-Bringt deine [Orbit](https://meinorbit.web.app)-Familie nach Home Assistant – gedacht für ein Tablet in der Küche,
-aber auch für eigene Karten und Automationen.
+Brings your [Orbit](https://meinorbit.web.app) family into Home Assistant – made for a tablet in the kitchen, and for
+your own cards and automations.
 
-<img src="docs/bilder/heute.webp" width="800" alt="Familien-Dashboard: Termine, heute zu tun, Einkauf und Punkte">
+<img src="docs/images/today.webp" width="800" alt="Family dashboard: events, to do today, shopping and points">
 
-* **Familien-Dashboard „Familie“** – legt sich nach dem Einrichten von selbst an, gestaltet wie die Orbit-App:
-  Heute, Aufgaben mit „Wer hat’s gemacht?“, Kalender mit Monat und Woche, Einkauf mit Mengen, Rezepte, Timer und
-  deine Geräte (Heizung, Rollos, Licht).
-* **Für die ganze Familie** – an keine Person gebunden; Punkte, Wiederholungen und Verlauf wie in der App.
-* **Frei anpassbar** – Reiter, Reihenfolge, Bereiche, Farbe und Geräte im grafischen Editor; Einzelkarten zum freien
-  Anordnen in jedem Dashboard.
-* **Entitäten und Aktionen** für Automationen: Kalender, Aufgabenlisten, Einkaufslisten, Anzeigen (heute fällig,
-  erledigt, nächster Termin, Müllabfuhr, Punkte, Timer) sowie `orbit.add_task`, `orbit.complete_task`,
-  `orbit.add_event`.
-* Home Assistant holt sich die Daten selbst – es muss **nicht** aus dem Internet erreichbar sein.
+* **“Family” dashboard** – creates itself after setup and looks like the Orbit app: today, tasks with “Who did it?”,
+  a calendar with month and week, shopping with amounts, recipes, timers and your devices (heating, blinds, lights).
+* **For the whole family** – not tied to one person; points, repetitions and history work like in the app.
+* **Fully customizable** – tabs, order, sections, color and devices in the visual editor; single cards to arrange
+  freely in any dashboard.
+* **Entities and actions** for automations: calendar, task lists, shopping lists, sensors (due today, done, next
+  event, bin collection, points, timers) plus `orbit.add_task`, `orbit.complete_task`, `orbit.add_event`.
+* Home Assistant fetches the data itself – it does **not** have to be reachable from the internet.
+* English and German, following the language of Home Assistant.
 
-## Schnellstart
+## Quick start
 
-1. **HACS** → ⋮ → Benutzerdefinierte Repositories → `https://github.com/Gimlie7/orbit-home-assistant`, Typ
-   **Integration** → „Orbit“ herunterladen → Home Assistant neu starten.
-2. **Orbit-App** → Einstellungen → Familie → Erweitert → **Home Assistant** → Zugangsschlüssel anlegen.
-3. **Home Assistant** → Einstellungen → Geräte & Dienste → Integration hinzufügen → **Orbit** → Schlüssel einfügen.
-4. Seite neu laden – links erscheint **Familie**.
+1. **HACS** → ⋮ → Custom repositories → `https://github.com/Gimlie7/orbit-home-assistant`, type **Integration** →
+   download “Orbit” → restart Home Assistant.
+2. **Orbit app** → Settings → Family → Advanced → **Home Assistant** → create an access key.
+3. **Home Assistant** → Settings → Devices & services → Add integration → **Orbit** → paste the key.
+4. Reload the page – **Family** appears on the left.
 
-## Anleitung
+## Guide
 
-1. [Einrichten](docs/1-einrichten.md) – Schlüssel, Installation, erste Schritte
-2. [Bedienen](docs/2-bedienen.md) – Heute, Aufgaben, Kalender, Einkauf, Rezepte, Timer, Zuhause
-3. [Anpassen und anordnen](docs/3-anpassen.md) – Editor, Reihenfolge, Karten verschieben, eigene Dashboards
-4. [Entitäten und Automationen](docs/4-automationen.md) – alle Entitäten, Aktionen und Beispiele
-5. [Küchen-Tablet, Hilfe und Datenschutz](docs/5-tablet-und-hilfe.md)
+1. [Setup](docs/1-setup.md) – access key, installation, first steps
+2. [Using it](docs/2-using.md) – today, tasks, calendar, shopping, recipes, timer, home
+3. [Customizing and arranging](docs/3-customizing.md) – editor, order, moving cards, your own dashboards
+4. [Entities and automations](docs/4-automations.md) – all entities, actions and examples
+5. [Kitchen tablet, help and privacy](docs/5-tablet-and-help.md)
 
-## Ohne HACS
+## Without HACS
 
-Den Ordner `custom_components/orbit` nach `/config/custom_components/orbit` kopieren und Home Assistant neu starten.
+Copy the folder `custom_components/orbit` to `/config/custom_components/orbit` and restart Home Assistant.
 
-Die Bilder in dieser Anleitung zeigen eine erfundene Testfamilie.
+The screenshots in this guide show an invented test family.
