@@ -28,7 +28,7 @@
  * `strategy: { type: custom:orbit }` (baut die Seite „Familie“ von selbst).
  */
 
-const VERSION = '1.2.0';
+const VERSION = '1.3.0';
 
 const DE = {
   today: 'Heute', tasks: 'Aufgaben', calendar: 'Kalender', shopping: 'Einkauf', recipes: 'Rezepte', timer: 'Timer',
@@ -49,7 +49,10 @@ const DE = {
   no_recipes: 'Keine Rezepte gefunden.', all_cats: 'Alle', new_event: 'Termin eintragen', title: 'Titel',
   time: 'Uhrzeit', day: 'Tag', more: 'weitere', in: 'in', minutes_short: 'Min.', h: 'Std.', by: 'von',
   stale: 'Offline — zeigt den letzten Stand', show_all: 'Alle zeigen', no_timer: 'Gerade läuft kein Timer.',
-  to_shopping: 'Auf die Einkaufsliste',
+  to_shopping: 'Auf die Einkaufsliste', month: 'Monat', week: 'Woche', new_event_btn: 'Neuer Termin',
+  date: 'Tag', from: 'Von', to: 'Bis', location: 'Ort', description: 'Beschreibung', edit_in_app:
+    'Diesen Termin bitte in der Orbit-App ändern (Serie, Geburtstag, Feiertag oder aus einem anderen Kalender).',
+  saved: 'Gespeichert', cw: 'KW', tasks_due: 'Fällig',
 };
 const EN = {
   today: 'Today', tasks: 'Tasks', calendar: 'Calendar', shopping: 'Shopping', recipes: 'Recipes', timer: 'Timer',
@@ -68,7 +71,10 @@ const EN = {
   without_date: 'no date', added: 'Added', done_msg: 'Done', error: 'That didn’t work', no_recipes: 'No recipes found.',
   all_cats: 'All', new_event: 'Add event', title: 'Title', time: 'Time', day: 'Day', more: 'more', in: 'in',
   minutes_short: 'min', h: 'h', by: 'by', stale: 'Offline — showing the last state', show_all: 'Show all',
-  no_timer: 'No timer running.', to_shopping: 'Add to shopping list',
+  no_timer: 'No timer running.', to_shopping: 'Add to shopping list', month: 'Month', week: 'Week',
+  new_event_btn: 'New event', date: 'Day', from: 'From', to: 'To', location: 'Location', description: 'Description',
+  edit_in_app: 'Please change this event in the Orbit app (series, birthday, holiday or from another calendar).',
+  saved: 'Saved', cw: 'CW', tasks_due: 'Due',
 };
 
 const PALETTE = ['#2e7d32', '#1565c0', '#c2185b', '#ef6c00', '#6a1b9a', '#00838f', '#5d4037', '#ad1457'];
@@ -103,6 +109,19 @@ function dayKey(d) {
 function addDays(key, n) {
   const [y, m, d] = key.split('-').map(Number);
   return dayKey(new Date(y, m - 1, d + n));
+}
+function mondayOf(key) {
+  const [y, m, d] = key.split('-').map(Number);
+  const date = new Date(y, m - 1, d);
+  return addDays(key, -((date.getDay() + 6) % 7));
+}
+function isoWeek(key) {
+  const [y, m, d] = key.split('-').map(Number);
+  const date = new Date(Date.UTC(y, m - 1, d));
+  const day = date.getUTCDay() || 7;
+  date.setUTCDate(date.getUTCDate() + 4 - day);
+  const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
+  return Math.ceil(((date - yearStart) / 86400000 + 1) / 7);
 }
 function scaleQty(q, factor) {
   if (!q || factor === 1) return q || '';
@@ -207,7 +226,10 @@ class OrbitFamilyCard extends HTMLElement {
     if (this._config.entry_id) msg.entry_id = this._config.entry_id;
     this._unsub = this._hass.connection.subscribeMessage((ev) => {
       this._entryId = ev.entry_id;
-      if (ev.state) this._state = ev.state;
+      if (ev.state) {
+        if (this._state && ev.state.stamp !== this._state.stamp) this._calCache = null;
+        this._state = ev.state;
+      }
       this._stale = !!ev.error;
       this._render();
     }, msg);
@@ -385,7 +407,7 @@ class OrbitFamilyCard extends HTMLElement {
 
   _eventRow(e) {
     const time = e.allDay ? this.t('all_day') : `${this._fmtTime(e.start)}–${this._fmtTime(e.end)}`;
-    const icon = e.birthday ? '🎂 ' : e.holiday ? '🎉 ' : '';
+    const icon = e.birthday && !e.title.includes('🎂') ? '🎂 ' : e.holiday ? '🎉 ' : '';
     const people = (e.persons || []).map((p) => this._avatar(p, 20)).join('');
     return `<div class="event"><div class="event-time">${esc(time)}</div>
       <div class="event-main"><div class="event-title">${icon}${esc(e.title)}</div>${e.location ? `<div class="muted small">📍 ${esc(e.location)}</div>` : ''}</div>
@@ -489,23 +511,150 @@ class OrbitFamilyCard extends HTMLElement {
       </section>`).join('')}</div>`;
   }
 
+  // ----------------------------------------------------------------- Kalender (Monat / Woche)
+
+  _calRange() {
+    const anchor = this._ui.calAnchor || this._today;
+    if (this._ui.calMode === 'week') {
+      const startKey = mondayOf(anchor);
+      return { start: startKey, days: 7 };
+    }
+    const [y, m] = anchor.split('-').map(Number);
+    const first = dayKey(new Date(y, m - 1, 1));
+    return { start: mondayOf(first), days: 42, month: m, year: y };
+  }
+
+  _calEventsFor(range) {
+    const key = `${range.start}|${range.days}`;
+    const cache = this._calCache;
+    if (cache && cache.key === key) return cache.events;
+    if (!this._calLoading || this._calLoading !== key) {
+      this._calLoading = key;
+      this._ws('orbit/events', { start: range.start, end: addDays(range.start, range.days) })
+        .then((events) => {
+          this._calCache = { key, events };
+          this._calLoading = null;
+          if (this._ui.tab === 'calendar' || (this._ui.sheet && this._ui.sheet.kind === 'event')) this._render();
+        })
+        .catch((e) => {
+          this._calLoading = null;
+          this._toast(`${this.t('error')}: ${e.message || e}`, true);
+        });
+    }
+    return cache ? cache.events : null;
+  }
+
+  _eventsOnDay(events, key) {
+    return (events || []).filter((e) => (e.allDay ? e.start <= key && e.end > key : dayKey(new Date(e.start)) === key));
+  }
+
+  _eventColor(e) {
+    if (e.birthday) return '#d81b60';
+    if (e.holiday) return '#b26a00';
+    if (e.persons && e.persons.length) return this._color(e.persons[0]);
+    return 'var(--o-green)';
+  }
+
+  _calChip(e) {
+    const time = e.allDay ? '' : `<b>${esc(this._fmtTime(e.start))}</b> `;
+    const icon = e.birthday && !e.title.includes('🎂') ? '🎂 ' : '';
+    return `<div class="cal-ev ${e.allDay ? 'all' : ''}" style="--c:${this._eventColor(e)}" data-act="cal-event" data-uid="${esc(e.uid)}">${time}${icon}${esc(e.title)}</div>`;
+  }
+
   _viewCalendar() {
+    const range = this._calRange();
+    const events = this._calEventsFor(range);
+    this._calIndex = Object.fromEntries((events || []).map((e) => [e.uid, e]));
     const days = [];
-    for (let i = 0; i < 14; i++) days.push(addDays(this._today, i));
-    return `<section class="panel flat"><form class="add event-form" data-form="event">
-        <input id="in-event" placeholder="${esc(this.t('new_event'))}" autocomplete="off">
-        <input id="in-event-day" type="date" value="${esc(this._ui.inputs['in-event-day'] || this._today)}">
-        <input id="in-event-time" type="time" value="${esc(this._ui.inputs['in-event-time'] || '')}">
-        <button class="pill solid" type="submit">+</button></form></section>
-      <div class="agenda">${days.map((k) => {
-        const evs = this._eventsOn(k);
-        const tasks = this._openTasks().filter((t) => t.dueDay === k);
-        if (!evs.length && !tasks.length && k !== this._today) return '';
-        return `<section class="panel day ${k === this._today ? 'is-today' : ''}"><h3>${esc(this._relDay(k))} <span class="muted small">${esc(this._fmtDay(k, { day: 'numeric', month: 'long' }))}</span></h3>
-          ${evs.map((e) => this._eventRow(e)).join('')}
-          ${tasks.map((t) => this._taskRow(t, { compact: true })).join('')}
-          ${!evs.length && !tasks.length ? `<p class="muted">${esc(this.t('no_events'))}</p>` : ''}</section>`;
-      }).join('')}</div>`;
+    for (let i = 0; i < range.days; i++) days.push(addDays(range.start, i));
+    const week = this._ui.calMode === 'week';
+    const title = week
+      ? `${this.t('cw')} ${isoWeek(range.start)} · ${this._fmtDay(range.start, { day: 'numeric', month: 'short' })} – ${this._fmtDay(addDays(range.start, 6), { day: 'numeric', month: 'short', year: 'numeric' })}`
+      : new Date(range.year, range.month - 1, 1).toLocaleDateString(this._locale(), { month: 'long', year: 'numeric' });
+    const weekdays = days.slice(0, 7).map((k) => this._fmtDay(k, { weekday: 'short' }));
+    const tasksByDay = {};
+    for (const t of this._openTasks()) if (t.dueDay) (tasksByDay[t.dueDay] = tasksByDay[t.dueDay] || []).push(t);
+    const head = `<div class="cal-head">
+        <div class="cal-nav"><button class="pill" data-act="cal-move" data-delta="-1" aria-label="zurück">‹</button>
+          <button class="pill" data-act="cal-today">${esc(this.t('today'))}</button>
+          <button class="pill" data-act="cal-move" data-delta="1" aria-label="vor">›</button></div>
+        <h2 class="cal-title">${esc(title)}</h2>
+        <div class="cal-nav"><button class="pill sel ${!week ? 'on' : ''}" data-act="cal-mode" data-mode="month">${esc(this.t('month'))}</button>
+          <button class="pill sel ${week ? 'on' : ''}" data-act="cal-mode" data-mode="week">${esc(this.t('week'))}</button>
+          <button class="pill solid" data-act="new-event" data-day="${esc(this._ui.calSelected || this._today)}">+ ${esc(this.t('new_event_btn'))}</button></div>
+      </div>`;
+    if (!events) return `<section class="panel">${head}<p class="muted">${esc(this.t('loading'))}</p></section>`;
+    if (week) {
+      return `<section class="panel">${head}<div class="cal-week">${days.map((k, i) => {
+        const evs = this._eventsOnDay(events, k).sort((a, b) => (a.allDay ? 0 : 1) - (b.allDay ? 0 : 1) || a.start.localeCompare(b.start));
+        const tasks = tasksByDay[k] || [];
+        return `<div class="cal-wday ${k === this._today ? 'today' : ''}">
+          <div class="cal-wday-head" data-act="cal-day" data-day="${k}"><span>${esc(weekdays[i])}</span><b>${Number(k.slice(8))}</b></div>
+          ${evs.map((e) => this._calChip(e)).join('')}
+          ${tasks.length ? `<div class="cal-tasks" data-act="cal-day" data-day="${k}">✓ ${tasks.length} ${esc(this.t('tasks_due'))}</div>` : ''}
+        </div>`;
+      }).join('')}</div></section>`;
+    }
+    return `<section class="panel">${head}
+      <div class="cal-grid"><div class="cal-dow">${weekdays.map((w) => `<span>${esc(w)}</span>`).join('')}</div>
+      ${days.map((k) => {
+        const evs = this._eventsOnDay(events, k).sort((a, b) => (a.allDay ? 0 : 1) - (b.allDay ? 0 : 1) || a.start.localeCompare(b.start));
+        const other = Number(k.slice(5, 7)) !== range.month;
+        const tasks = tasksByDay[k] || [];
+        return `<div class="cal-cell ${other ? 'other' : ''} ${k === this._today ? 'today' : ''} ${this._ui.calSelected === k ? 'sel' : ''}" data-act="cal-day" data-day="${k}">
+          <span class="cal-num">${Number(k.slice(8))}</span>
+          ${evs.slice(0, 3).map((e) => this._calChip(e)).join('')}
+          ${evs.length > 3 ? `<div class="cal-more">+${evs.length - 3} ${esc(this.t('more'))}</div>` : ''}
+          ${tasks.length ? `<span class="cal-dot" title="${esc(this.t('tasks_due'))}">✓${tasks.length}</span>` : ''}
+        </div>`;
+      }).join('')}</div></section>`;
+  }
+
+  _sheetDay(key) {
+    const events = this._calCache ? this._eventsOnDay(this._calCache.events, key) : this._eventsOn(key);
+    const tasks = this._openTasks().filter((t) => t.dueDay === key);
+    return `<h2>${esc(this._fmtDay(key))}</h2>
+      ${events.length ? events.map((e) => `<div class="event clickable" data-act="cal-event" data-uid="${esc(e.uid)}">${this._eventRow(e).replace(/^<div class="event">|<\/div>$/g, '')}</div>`).join('') : `<p class="muted">${esc(this.t('no_events'))}</p>`}
+      ${tasks.length ? `<h4>${esc(this.t('tasks_due'))}</h4>${tasks.map((t) => this._taskRow(t, { compact: true })).join('')}` : ''}
+      <div class="sheet-actions"><button class="pill solid" data-act="new-event" data-day="${esc(key)}">+ ${esc(this.t('new_event_btn'))}</button>
+      <button class="pill ghost" data-act="close">${esc(this.t('close'))}</button></div>`;
+  }
+
+  _eventForm(e, day) {
+    const start = e ? new Date(e.allDay ? `${e.start}T00:00:00` : e.start) : null;
+    const end = e && !e.allDay ? new Date(e.end) : null;
+    const pad = (n) => String(n).padStart(2, '0');
+    const hm = (d) => (d ? `${pad(d.getHours())}:${pad(d.getMinutes())}` : '');
+    const dateValue = e ? (e.allDay ? e.start : dayKey(start)) : day;
+    const allDay = e ? e.allDay : !this._ui.inputs['ev-start'];
+    return `<form class="stack" data-form="${e ? 'edit-event' : 'new-event'}" ${e ? `data-id="${esc(e.id)}"` : ''}>
+      <label>${esc(this.t('title'))}<input id="ev-title" value="${esc(e ? e.title : '')}" required></label>
+      <div class="row3"><label>${esc(this.t('date'))}<input id="ev-date" type="date" value="${esc(dateValue)}"></label>
+        <label>${esc(this.t('from'))}<input id="ev-start" type="time" value="${esc(e && !e.allDay ? hm(start) : '')}"></label>
+        <label>${esc(this.t('to'))}<input id="ev-end" type="time" value="${esc(e && !e.allDay ? hm(end) : '')}"></label></div>
+      <p class="muted small">${esc(allDay ? this.t('all_day') : '')}</p>
+      <label>${esc(this.t('location'))}<input id="ev-loc" value="${esc(e && e.location ? e.location : '')}"></label>
+      <label>${esc(this.t('description'))}<input id="ev-desc" value="${esc(e && e.description ? e.description : '')}"></label>
+      <div class="sheet-actions"><button class="pill solid" type="submit">${esc(this.t('save'))}</button>
+      <button class="pill ghost" type="button" data-act="close">${esc(this.t('close'))}</button></div></form>`;
+  }
+
+  _sheetEvent(uid) {
+    const e = this._calIndex && this._calIndex[uid];
+    if (!e) return '';
+    const when = e.allDay
+      ? `${this._fmtDay(e.start)} · ${this.t('all_day')}`
+      : `${this._fmtDay(dayKey(new Date(e.start)))} · ${this._fmtTime(e.start)}–${this._fmtTime(e.end)}`;
+    const people = (e.persons || []).map((p) => `${this._avatar(p, 24)} ${esc(this._member(p) ? this._member(p).name : '')}`).join(' ');
+    if (e.editable) {
+      return `<div class="ev-band" style="--c:${this._eventColor(e)}"></div><p class="muted">${esc(when)}</p>${people ? `<div class="chips">${people}</div>` : ''}${this._eventForm(e)}`;
+    }
+    return `<div class="ev-band" style="--c:${this._eventColor(e)}"></div><h2>${e.birthday && !e.title.includes('🎂') ? '🎂 ' : ''}${esc(e.title)}</h2>
+      <p class="muted">${esc(when)}</p>
+      ${e.location ? `<p>📍 ${esc(e.location)}</p>` : ''}${e.description ? `<p class="muted">${esc(e.description)}</p>` : ''}
+      ${people ? `<div class="chips">${people}</div>` : ''}
+      <p class="muted small">${esc(this.t('edit_in_app'))}</p>
+      <div class="sheet-actions"><button class="pill ghost" data-act="close">${esc(this.t('close'))}</button></div>`;
   }
 
   _addItemForm(list) {
@@ -712,6 +861,9 @@ class OrbitFamilyCard extends HTMLElement {
     if (sh.kind === 'who' && task) inner = this._sheetWho(task);
     if (sh.kind === 'item') inner = this._sheetItem(sh.list, sh.item);
     if (sh.kind === 'recipe') inner = this._sheetRecipe(sh.recipe);
+    if (sh.kind === 'day') inner = this._sheetDay(sh.day);
+    if (sh.kind === 'event') inner = this._sheetEvent(sh.uid);
+    if (sh.kind === 'new-event') inner = `<h2>${esc(this.t('new_event_btn'))}</h2>${this._eventForm(null, sh.day)}`;
     if (!inner) return '';
     return `<div class="scrim" data-act="close"></div><div class="sheet ${sh.kind === 'recipe' ? 'wide' : ''}" role="dialog">${inner}</div>`;
   }
@@ -775,7 +927,7 @@ class OrbitFamilyCard extends HTMLElement {
       ${this._ui.toast ? `<div class="toast ${this._ui.toast.bad ? 'bad' : ''}">${esc(this._ui.toast.text)}</div>` : ''}
     </ha-card>`;
     root.querySelectorAll('input[id]').forEach((el) => {
-      if (this._ui.inputs[el.id] != null && el.type !== 'date' && el.type !== 'time') el.value = this._ui.inputs[el.id];
+      if (this._ui.inputs[el.id] != null) el.value = this._ui.inputs[el.id];
     });
     if (focusId) {
       const el = root.getElementById(focusId);
@@ -883,6 +1035,43 @@ class OrbitFamilyCard extends HTMLElement {
     }
     const d = el.dataset;
     switch (act) {
+      case 'cal-move': {
+        const anchor = this._ui.calAnchor || this._today;
+        const delta = Number(d.delta);
+        if (this._ui.calMode === 'week') this._ui.calAnchor = addDays(anchor, 7 * delta);
+        else {
+          const [y, m] = anchor.split('-').map(Number);
+          this._ui.calAnchor = dayKey(new Date(y, m - 1 + delta, 1));
+        }
+        this._render();
+        break;
+      }
+      case 'cal-today':
+        this._ui.calAnchor = this._today;
+        this._ui.calSelected = this._today;
+        this._render();
+        break;
+      case 'cal-mode':
+        this._ui.calMode = d.mode;
+        this._ui.calAnchor = this._ui.calSelected || this._ui.calAnchor || this._today;
+        this._render();
+        break;
+      case 'cal-day':
+        this._ui.calSelected = d.day;
+        this._ui.sheet = { kind: 'day', day: d.day };
+        this._render();
+        break;
+      case 'cal-event':
+        ev.stopPropagation();
+        for (const k of ['ev-title', 'ev-date', 'ev-start', 'ev-end', 'ev-loc', 'ev-desc']) delete this._ui.inputs[k];
+        this._ui.sheet = { kind: 'event', uid: d.uid };
+        this._render();
+        break;
+      case 'new-event':
+        for (const k of ['ev-title', 'ev-date', 'ev-start', 'ev-end', 'ev-loc', 'ev-desc']) delete this._ui.inputs[k];
+        this._ui.sheet = { kind: 'new-event', day: d.day || this._today };
+        this._render();
+        break;
       case 'overdue-toggle':
         ev.preventDefault();
         this._ui.overdueOpen = !this._ui.overdueOpen;
@@ -1064,6 +1253,38 @@ class OrbitFamilyCard extends HTMLElement {
       const quantity = form.querySelector('#in-edit-qty').value.trim();
       this._ui.sheet = null;
       await this._act('update_item', { list_id: form.dataset.list, item_id: form.dataset.id, name, quantity: quantity || null });
+    } else if (kind === 'new-event' || kind === 'edit-event') {
+      const val = (id) => (this.shadowRoot.getElementById(id) ? this.shadowRoot.getElementById(id).value.trim() : '');
+      const title = val('ev-title');
+      const day = val('ev-date') || this._today;
+      const from = val('ev-start');
+      const to = val('ev-end');
+      if (!title) return;
+      const data = { title, location: val('ev-loc') || null, description: val('ev-desc') || null };
+      const [y, m, dd] = day.split('-').map(Number);
+      if (from) {
+        const [hh, mm] = from.split(':').map(Number);
+        const startDate = new Date(y, m - 1, dd, hh, mm);
+        let endDate = startDate;
+        if (to) {
+          const [eh, em] = to.split(':').map(Number);
+          endDate = new Date(y, m - 1, dd, eh, em);
+        }
+        if (endDate <= startDate) endDate = new Date(startDate.getTime() + 60 * 60 * 1000);
+        data.start = startDate.toISOString();
+        data.end = endDate.toISOString();
+        data.all_day = false;
+      } else {
+        data.start = day;
+        data.all_day = true;
+      }
+      this._ui.sheet = null;
+      this._calCache = null;
+      this._render();
+      if (kind === 'edit-event') await this._act('update_event', { event_id: form.dataset.id, ...data }, `${this.t('saved')}: ${title}`);
+      else await this._act('create_event', data, `${this.t('added')}: ${title}`);
+      this._calCache = null;
+      this._render();
     } else if (kind === 'event') {
       const title = (this.shadowRoot.getElementById('in-event').value || '').trim();
       const day = this.shadowRoot.getElementById('in-event-day').value || this._today;
@@ -1228,6 +1449,44 @@ p { margin: 0; }
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--o-ink); color: var(--o-bg); padding: 12px 20px; border-radius: 999px; font-weight: 700; z-index: 9; max-width: 90%; }
 .toast.bad { background: var(--o-red); color: #fff; }
 .tabs-lists { padding: 0 2px; }
+.cal-head { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; margin-bottom: 6px; }
+.cal-title { text-align: center; text-transform: capitalize; font-size: 1.35rem; }
+.cal-nav { display: flex; gap: 6px; flex-wrap: wrap; }
+.cal-nav .pill { min-width: 44px; justify-content: center; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.cal-dow { display: contents; }
+.cal-dow span { text-align: center; font-weight: 800; color: var(--o-muted); font-size: 0.85rem; padding: 4px 0; text-transform: uppercase; }
+.cal-cell { position: relative; min-height: 104px; border-radius: 14px; background: var(--o-bg); padding: 6px; display: flex; flex-direction: column; gap: 3px; cursor: pointer; min-width: 0; }
+.cal-cell.other { opacity: 0.45; }
+.cal-cell.today { outline: 2px solid var(--o-green); background: var(--o-green-soft); }
+.cal-cell.sel { box-shadow: inset 0 0 0 2px var(--o-green); }
+.cal-num { font-weight: 800; font-size: 0.95rem; }
+.cal-cell.today .cal-num { color: var(--o-green); }
+.cal-ev { --c: var(--o-green); font-size: 0.78rem; line-height: 1.25; padding: 2px 6px; border-radius: 7px; background: color-mix(in srgb, var(--c) 16%, transparent);
+  border-left: 3px solid var(--c); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.cal-ev.all { background: var(--c); color: #fff; border-left: 0; }
+.cal-ev b { font-weight: 800; }
+.cal-more { font-size: 0.75rem; font-weight: 800; color: var(--o-muted); padding-left: 4px; }
+.cal-dot { position: absolute; top: 6px; right: 6px; font-size: 0.7rem; font-weight: 800; color: var(--o-amber); background: var(--o-amber-soft); border-radius: 999px; padding: 0 6px; }
+.cal-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.cal-wday { background: var(--o-bg); border-radius: 16px; padding: 8px 6px; display: flex; flex-direction: column; gap: 5px; min-height: 340px; min-width: 0; }
+.cal-wday.today { outline: 2px solid var(--o-green); background: var(--o-green-soft); }
+.cal-wday-head { display: grid; justify-items: center; cursor: pointer; padding-bottom: 4px; }
+.cal-wday-head span { font-size: 0.8rem; font-weight: 800; color: var(--o-muted); text-transform: uppercase; }
+.cal-wday-head b { font-size: 1.4rem; }
+.cal-wday .cal-ev { white-space: normal; font-size: 0.85rem; padding: 5px 7px; }
+.cal-tasks { font-size: 0.78rem; font-weight: 800; color: var(--o-amber); background: var(--o-amber-soft); border-radius: 8px; padding: 3px 7px; cursor: pointer; }
+.event.clickable { cursor: pointer; }
+.ev-band { height: 8px; border-radius: 999px; background: var(--c, var(--o-green)); margin-bottom: 4px; }
+.row3 { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 10px; }
+.stack textarea { font: inherit; }
+@media (max-width: 700px) {
+  .cal-head { grid-template-columns: 1fr; } .cal-title { text-align: left; }
+  .cal-cell { min-height: 64px; } .cal-cell .cal-ev { font-size: 0; padding: 0; height: 6px; border: 0; background: var(--c); }
+  .cal-cell .cal-ev.all { height: 6px; }
+  .cal-week { grid-template-columns: 1fr; } .cal-wday { min-height: 0; }
+  .row3 { grid-template-columns: 1fr 1fr; }
+}
 @media (max-width: 600px) {
   .top { padding: 14px 14px 8px; } main { padding: 8px 12px 0; }
   .family { font-size: 1.35rem; } .clock { font-size: 2rem; }
@@ -1312,7 +1571,7 @@ class OrbitFamilyCardEditor extends HTMLElement {
 const SINGLE_CARDS = [
   ['orbit-today-card', 'today', 'Orbit · Heute', 'Termine, heute zu tun, erledigt, Einkauf, Punkte'],
   ['orbit-tasks-card', 'tasks', 'Orbit · Aufgaben', 'Aufgaben je Person mit „Wer hat’s gemacht?“'],
-  ['orbit-calendar-card', 'calendar', 'Orbit · Kalender', 'Die nächsten 14 Tage, Termine eintragen'],
+  ['orbit-calendar-card', 'calendar', 'Orbit · Kalender', 'Monat und Woche, Termine eintragen und ändern'],
   ['orbit-shopping-card', 'shopping', 'Orbit · Einkauf', 'Einkaufslisten mit Mengen'],
   ['orbit-recipes-card', 'recipes', 'Orbit · Rezepte', 'Rezepte mit Portionen und Zutaten auf die Liste'],
   ['orbit-timer-card', 'timer', 'Orbit · Timer', 'Küchen-Timer für die Familie'],
@@ -1404,16 +1663,22 @@ if (!customElements.get('orbit-family-card')) {
       static generate(config, hass) {
         return OrbitDashboardStrategy.generate(config, hass);
       }
+
+      // „Dashboard bearbeiten“ zeigt denselben Editor wie die Karte — ohne „Kontrolle übernehmen“.
+      static async getConfigElement() {
+        return document.createElement('orbit-family-card-editor');
+      }
     });
   }
   if (!window.location.pathname.startsWith('/auth')) ensureFamilyDashboard();
-  // Nunito wie in der App (ohne Internet bleibt die Systemschrift).
+  // Nunito wie in der App — liegt in der Integration selbst (SIL Open Font License, siehe NUNITO-OFL.txt): Das Tablet
+  // lädt nichts von fremden Servern.
   if (!document.getElementById('orbit-font')) {
-    const link = document.createElement('link');
-    link.id = 'orbit-font';
-    link.rel = 'stylesheet';
-    link.href = 'https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&display=swap';
-    document.head.appendChild(link);
+    const style = document.createElement('style');
+    style.id = 'orbit-font';
+    style.textContent = "@font-face { font-family: 'Nunito'; font-style: normal; font-weight: 200 1000; font-display: swap;" +
+      " src: url('/orbit_static/nunito-latin.woff2') format('woff2'); }";
+    document.head.appendChild(style);
   }
   console.info(`%c ORBIT %c Familienkarte ${VERSION}`, 'background:#236b4e;color:#fff;border-radius:4px;padding:2px 6px', '');
 }

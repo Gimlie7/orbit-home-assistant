@@ -36,6 +36,7 @@ def async_register(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_recipes)
     websocket_api.async_register_command(hass, ws_recipe)
     websocket_api.async_register_command(hass, ws_dashboard_state)
+    websocket_api.async_register_command(hass, ws_events)
 
 
 @websocket_api.websocket_command({vol.Required("type"): "orbit/entries"})
@@ -92,6 +93,7 @@ ACTIONS = vol.In(
         "delete_timer",
         "recipe_to_list",
         "create_event",
+        "update_event",
         "refresh",
     ]
 )
@@ -142,6 +144,11 @@ async def ws_action(hass: HomeAssistant, connection: websocket_api.ActiveConnect
             if d.get("all_day") is not None:
                 payload["allDay"] = bool(d["all_day"])
             result = await client.create_event(payload)
+        elif action == "update_event":
+            payload = {k: d[k] for k in ("title", "start", "end", "location", "description") if k in d}
+            if "all_day" in d:
+                payload["allDay"] = bool(d["all_day"])
+            result = await client.update_event(d["event_id"], payload)
         elif action == "recipe_to_list":
             result = await client.recipe_to_list(d["recipe_id"], d["list_id"], d.get("servings"))
         await coordinator.refresh_now()
@@ -200,3 +207,16 @@ async def ws_dashboard_state(hass: HomeAssistant, connection: websocket_api.Acti
             "done": bool(data.get("dashboard_created")),
         },
     )
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): "orbit/events", vol.Optional("entry_id"): str, vol.Required("start"): str, vol.Required("end"): str}
+)
+@websocket_api.async_response
+async def ws_events(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Termine eines Zeitraums für die Monats- und Wochenansicht (Serien aufgelöst)."""
+    try:
+        coordinator = _coordinator(hass, msg.get("entry_id"))
+        connection.send_result(msg["id"], await coordinator.client.events(msg["start"], msg["end"]))
+    except OrbitError as err:
+        connection.send_error(msg["id"], "orbit_error", str(err))
