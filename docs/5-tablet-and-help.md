@@ -12,6 +12,26 @@
   dashboard is visible to everyone.
 * **Sound:** tap anywhere on the page once so the timer chime can play (browsers only allow sound after a touch).
 
+## How often Home Assistant checks
+
+Home Assistant asks Orbit every **30 seconds** whether anything has changed – a tiny request. Only when something
+changed does it fetch the full state (and otherwise once every six hours and at midnight for the new day).
+
+To save requests, it checks less often when nobody needs it:
+
+* **At night** (default 0–5 o’clock) every 5 minutes.
+* **When nobody is home** every 5 minutes. “Nobody home” means: there are people in Home Assistant with location
+  tracking (the Home Assistant app on the phone, or a router integration) and none of them is home. Without location
+  tracking this has no effect.
+* When someone **comes home** or the night ends, it checks **immediately**.
+
+Change it under **Settings → Devices & services → Orbit → Configure**: switch night and away mode on or off, set the
+night hours and how many minutes to wait.
+
+<img src="images/options.webp" width="700" alt="Configure: how often Home Assistant checks Orbit">
+
+The action `orbit.refresh` fetches the latest state right away at any time.
+
 ## Frequently asked questions
 
 **“Family” does not appear in the sidebar.**
@@ -28,7 +48,8 @@ The key was revoked in Orbit or no longer belongs to the group. Create a new one
 Settings → Devices & services → Orbit to **re-authenticate** – paste the new key there.
 
 **Changes from the app arrive with a delay.**
-Home Assistant checks every 30 seconds. Immediately: action `orbit.refresh`.
+Home Assistant checks every 30 seconds – at night and when nobody is home only every few minutes (see above).
+Immediately: action `orbit.refresh`.
 
 **An event cannot be changed.**
 Change repeating events, birthdays, holidays and events from Outlook, Google or subscriptions in the Orbit app.

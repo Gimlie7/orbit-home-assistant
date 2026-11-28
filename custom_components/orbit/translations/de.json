@@ -164,5 +164,20 @@
         }
       }
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Wie oft Home Assistant bei Orbit nachsieht",
+        "description": "Normal alle 30 Sekunden. Nachts und wenn niemand zu Hause ist (Personen mit Ortung, z. B. über die Home-Assistant-App oder den Router), reicht alle paar Minuten. Kommt jemand heim oder endet die Nacht, wird sofort nachgesehen.",
+        "data": {
+          "night_slow": "Nachts seltener nachsehen",
+          "night_start": "Nacht beginnt (Uhr)",
+          "night_end": "Nacht endet (Uhr)",
+          "away_slow": "Seltener nachsehen, wenn niemand zu Hause ist",
+          "slow_minutes": "Dann alle … Minuten"
+        }
+      }
+    }
   }
 }

@@ -70,8 +70,8 @@ In **any** dashboard: edit → **+ Add card → By card → “Orbit”**:
 |---|---|
 | **Orbit Family** | Everything with tabs (like the “Family” dashboard) |
 | **Orbit · Today** | The sections of “Today” |
-| **Orbit · Tasks** | Tasks per person with “Who did it?” |
-| **Orbit · Calendar** | Month and week, add and change events |
+| **Orbit · Tasks** | Tasks filtered by person and day, with “Who did it?” |
+| **Orbit · Calendar** | Month, week and day, add and change events |
 | **Orbit · Shopping** | Shopping lists with amounts |
 | **Orbit · Recipes** | Recipes with servings and ingredients to the list |
 | **Orbit · Timer** | Kitchen timers |

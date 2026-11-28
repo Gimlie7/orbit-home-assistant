@@ -3,16 +3,23 @@
 Brings your [Orbit](https://meinorbit.web.app) family into Home Assistant – made for a tablet in the kitchen, and for
 your own cards and automations.
 
+**What it is for:** keeping an eye on the family day – what is due, who has done what, what is on the shopping list,
+which events are coming. Small things are quick to do right on the tablet: tick off, add an item, start a timer,
+add a simple task or event. Anything bigger – repeating tasks, reminders, subtasks, series of events, recipes,
+settings – you create in the Orbit app; it shows up on the tablet within seconds.
+
 <img src="docs/images/today.webp" width="800" alt="Family dashboard: events, to do today, shopping and points">
 
-* **“Family” dashboard** – creates itself after setup and looks like the Orbit app: today, tasks with “Who did it?”,
-  a calendar with month and week, shopping with amounts, recipes, timers and your devices (heating, blinds, lights).
+* **“Family” dashboard** – creates itself after setup and looks like the Orbit app: today, tasks filtered by person
+  and day with “Who did it?”, a calendar with month, week and day, shopping with amounts, recipes, timers and your
+  devices (heating, blinds, lights).
 * **For the whole family** – not tied to one person; points, repetitions and history work like in the app.
 * **Fully customizable** – tabs, order, sections, color and devices in the visual editor; single cards to arrange
   freely in any dashboard.
 * **Entities and actions** for automations: calendar, task lists, shopping lists, sensors (due today, done, next
   event, bin collection, points, timers) plus `orbit.add_task`, `orbit.complete_task`, `orbit.add_event`.
-* Home Assistant fetches the data itself – it does **not** have to be reachable from the internet.
+* Home Assistant fetches the data itself – it does **not** have to be reachable from the internet. It checks for
+  changes every 30 seconds, and less often at night and when nobody is home (adjustable).
 * English and German, following the language of Home Assistant.
 
 ## Quick start

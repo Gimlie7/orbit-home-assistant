@@ -178,8 +178,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: OrbitConfigEntry) -> boo
     coordinator = OrbitCoordinator(hass, entry, client)
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
+    coordinator.async_start_watching()
+    entry.async_on_unload(coordinator.async_stop_watching)
+    entry.async_on_unload(entry.add_update_listener(_options_changed))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
+
+
+async def _options_changed(hass: HomeAssistant, entry: OrbitConfigEntry) -> None:
+    """Neuer Takt (Konfigurieren): gleich anwenden."""
+    await entry.runtime_data.async_request_refresh()
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: OrbitConfigEntry) -> bool:

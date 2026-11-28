@@ -164,5 +164,20 @@
         }
       }
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "How often Home Assistant checks Orbit",
+        "description": "Normally every 30 seconds. At night and when nobody is home (people with location tracking, e.g. the Home Assistant app or your router) checking every few minutes is enough. When someone comes home or the night ends, it checks immediately.",
+        "data": {
+          "night_slow": "Check less often at night",
+          "night_start": "Night starts (hour)",
+          "night_end": "Night ends (hour)",
+          "away_slow": "Check less often when nobody is home",
+          "slow_minutes": "Then check every … minutes"
+        }
+      }
+    }
   }
 }

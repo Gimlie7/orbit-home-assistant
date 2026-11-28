@@ -5,7 +5,22 @@ a person: whoever ticks something off picks themselves. At the top you see the f
 below that the tabs.
 
 Everything you do here shows up in the Orbit app right away. Changes made in the app appear here within about half a
-minute.
+minute (at night and when nobody is home within a few minutes – see
+[5 · How often Home Assistant checks](5-tablet-and-help.md#how-often-home-assistant-checks)).
+
+## What the dashboard is for
+
+The dashboard is made for **watching** the family day at a glance – and for the **small things** you do in passing:
+
+| Quick on the tablet | Better in the Orbit app |
+|---|---|
+| Tick off tasks, subtasks and shopping items | Repeating tasks, reminders, subtasks |
+| Add a simple task (title, for whom, today/tomorrow) | Series of events, invitations, birthdays |
+| Add or move a single event | Recipes, lists and categories |
+| Add items with amounts, recipe ingredients to the list | Points, rewards and all settings |
+| Start, extend and stop timers | |
+
+Everything you create in the app appears on the tablet by itself.
 
 ## Today
 
@@ -21,10 +36,20 @@ You choose which sections appear and in which order → [3 · Customizing](3-cus
 
 ## Tasks
 
-<img src="images/tasks.webp" width="800" alt="Tasks tab with one column per person">
+<img src="images/tasks.webp" width="800" alt="Tasks tab with filters by person and day">
 
-One column per person plus **“Everyone”**. Add new tasks at the top: type a title, then choose **for whom**
-(everyone or specific people) and **when** (today, tomorrow, no date).
+Every task appears **once** – also when it is for several people (their pictures are shown on the right).
+
+* **Who:** **Everyone** shows all tasks; tap a person to see only their tasks (tasks for everyone are included).
+  The number shows how many are open.
+* **When:** **Any day**, **Today** (including overdue), **Tomorrow** or **No date**.
+* On the right: **Done today**, with who did it and when.
+* Many overdue tasks are folded: the newest five are shown, **Show all** shows the rest.
+
+**+ New task** opens a small window: title, **for whom** (everyone or specific people) and **when** (today, tomorrow,
+no date). Repeats, reminders and subtasks are set up in the app.
+
+<img src="images/new-task.webp" width="700" alt="New task window">
 
 **Tick off:** tap the circle.
 
@@ -47,8 +72,8 @@ check again to reopen it (the points are booked back).
 
 ## Calendar
 
-A real calendar with **month** and **week**. At the top: ‹ and › to browse, **Today** jumps back, on the right switch
-between month and week and **+ New event**.
+A real calendar with **month**, **week** and **day**. At the top: ‹ and › to browse, **Today** jumps back, on the
+right switch between month, week and day and **+ New event**.
 
 <img src="images/calendar-month.webp" width="800" alt="Month view">
 
@@ -59,6 +84,11 @@ between month and week and **+ New event**.
 <img src="images/calendar-day.webp" width="700" alt="Overview of one day">
 
 <img src="images/calendar-week.webp" width="800" alt="Week view">
+
+**Day:** all events of one day in a list – all-day events first, then by time – and the tasks due that day next to
+it. In the week view, tapping the date at the top of a day opens that day.
+
+<img src="images/calendar-dayview.webp" width="800" alt="Day view with events and due tasks">
 
 **Tap an event → change it:** title, day, time from/to, location and description can be changed and saved right
 there. Without a time the event becomes all-day.
