@@ -1,0 +1,78 @@
+add_task:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: orbit
+    title:
+      required: true
+      example: Müll rausbringen
+      selector:
+        text:
+    assignee:
+      example: Mia
+      selector:
+        text:
+    due:
+      example: "2026-11-28"
+      selector:
+        text:
+    points:
+      selector:
+        number:
+          min: 0
+          max: 1000
+          mode: box
+    description:
+      selector:
+        text:
+          multiline: true
+complete_task:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: orbit
+    task:
+      required: true
+      example: Müll rausbringen
+      selector:
+        text:
+    by:
+      example: Mia
+      selector:
+        text:
+add_event:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: orbit
+    title:
+      required: true
+      selector:
+        text:
+    start:
+      required: true
+      example: "2026-12-24"
+      selector:
+        text:
+    end:
+      selector:
+        text:
+    all_day:
+      selector:
+        boolean:
+    location:
+      selector:
+        text:
+    description:
+      selector:
+        text:
+          multiline: true
+refresh:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: orbit

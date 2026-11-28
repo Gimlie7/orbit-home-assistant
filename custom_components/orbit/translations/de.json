@@ -1,0 +1,168 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Orbit",
+        "description": "Den Zugangsschlüssel legst du in der Orbit-App an: Einstellungen → Familie → Erweitert → Home Assistant. Die Server-Adresse steht dort auch.",
+        "data": {
+          "api_key": "Zugangsschlüssel",
+          "url": "Server-Adresse"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Neuer Zugangsschlüssel",
+        "description": "Der Schlüssel wurde widerrufen oder gilt nicht mehr. Leg in der Orbit-App einen neuen an.",
+        "data": {
+          "api_key": "Zugangsschlüssel"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Zugangsschlüssel ungültig oder widerrufen.",
+      "cannot_connect": "Orbit ist nicht erreichbar — Adresse und Internet prüfen.",
+      "wrong_family": "Dieser Schlüssel gehört zu einer anderen Gruppe oder Person."
+    },
+    "abort": {
+      "already_configured": "Diese Gruppe ist schon eingerichtet.",
+      "reauth_successful": "Neuer Schlüssel gespeichert."
+    }
+  },
+  "entity": {
+    "calendar": {
+      "calendar": {
+        "name": "Kalender"
+      }
+    },
+    "todo": {
+      "tasks": {
+        "name": "Tätigkeiten"
+      },
+      "member_tasks": {
+        "name": "Tätigkeiten {member}"
+      }
+    },
+    "sensor": {
+      "tasks_today": {
+        "name": "Heute fällig"
+      },
+      "tasks_overdue": {
+        "name": "Überfällig"
+      },
+      "done_today": {
+        "name": "Heute erledigt"
+      },
+      "events_today": {
+        "name": "Termine heute"
+      },
+      "next_event": {
+        "name": "Nächster Termin"
+      },
+      "next_waste": {
+        "name": "Nächste Müllabfuhr"
+      },
+      "points": {
+        "name": "Punkte {member}"
+      },
+      "list_open": {
+        "name": "{list} offen"
+      },
+      "timers": {
+        "name": "Laufende Timer"
+      }
+    }
+  },
+  "services": {
+    "add_task": {
+      "name": "Tätigkeit anlegen",
+      "description": "Legt in Orbit eine Tätigkeit an.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Gruppe",
+          "description": "Nur nötig bei mehreren Orbit-Gruppen."
+        },
+        "title": {
+          "name": "Titel",
+          "description": "Was zu tun ist."
+        },
+        "assignee": {
+          "name": "Zuständig",
+          "description": "Name oder Kennung eines Mitglieds (leer: alle)."
+        },
+        "due": {
+          "name": "Fällig",
+          "description": "Tag (JJJJ-MM-TT) oder Zeitpunkt (ISO)."
+        },
+        "points": {
+          "name": "Punkte",
+          "description": "Punkte fürs Erledigen."
+        },
+        "description": {
+          "name": "Beschreibung",
+          "description": "Weitere Angaben."
+        }
+      }
+    },
+    "complete_task": {
+      "name": "Tätigkeit erledigen",
+      "description": "Hakt eine Tätigkeit ab — mit Punkten und nächster Wiederholung wie in der App.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Gruppe",
+          "description": "Nur nötig bei mehreren Orbit-Gruppen."
+        },
+        "task": {
+          "name": "Tätigkeit",
+          "description": "Titel oder Kennung."
+        },
+        "by": {
+          "name": "Erledigt von",
+          "description": "Name oder Kennung eines Mitglieds (leer: du)."
+        }
+      }
+    },
+    "add_event": {
+      "name": "Termin anlegen",
+      "description": "Legt einen Termin im Orbit-Kalender an.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Gruppe",
+          "description": "Nur nötig bei mehreren Orbit-Gruppen."
+        },
+        "title": {
+          "name": "Titel",
+          "description": "Worum es geht."
+        },
+        "start": {
+          "name": "Beginn",
+          "description": "Tag (JJJJ-MM-TT, ganztägig) oder Zeitpunkt (ISO)."
+        },
+        "end": {
+          "name": "Ende",
+          "description": "Ohne Angabe: eine Stunde bzw. ein Tag."
+        },
+        "all_day": {
+          "name": "Ganztägig",
+          "description": "Ganztägiger Termin."
+        },
+        "location": {
+          "name": "Ort",
+          "description": "Wo."
+        },
+        "description": {
+          "name": "Beschreibung",
+          "description": "Weitere Angaben."
+        }
+      }
+    },
+    "refresh": {
+      "name": "Aktualisieren",
+      "description": "Holt sofort den aktuellen Stand aus Orbit.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Gruppe",
+          "description": "Nur nötig bei mehreren Orbit-Gruppen."
+        }
+      }
+    }
+  }
+}

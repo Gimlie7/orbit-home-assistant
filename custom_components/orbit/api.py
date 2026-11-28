@@ -1,0 +1,128 @@
+"""Kleiner Client für die Orbit-Schnittstelle (Bearer-Schlüssel, JSON)."""
+
+from __future__ import annotations
+
+import asyncio
+from typing import Any
+
+import aiohttp
+
+
+class OrbitError(Exception):
+    """Die Schnittstelle hat einen Fehler gemeldet."""
+
+
+class OrbitAuthError(OrbitError):
+    """Schlüssel ungültig oder widerrufen."""
+
+
+class OrbitConnectionError(OrbitError):
+    """Orbit nicht erreichbar."""
+
+
+class OrbitClient:
+    """Spricht mit `homeApi` (functions/src/home_api.js)."""
+
+    def __init__(self, session: aiohttp.ClientSession, url: str, api_key: str) -> None:
+        self._session = session
+        self._url = url.rstrip("/")
+        self._key = api_key.strip()
+
+    async def _request(
+        self,
+        method: str,
+        path: str,
+        *,
+        json: dict[str, Any] | None = None,
+        params: dict[str, str] | None = None,
+    ) -> dict[str, Any]:
+        try:
+            async with self._session.request(
+                method,
+                f"{self._url}{path}",
+                json=json,
+                params=params,
+                headers={"Authorization": f"Bearer {self._key}"},
+                timeout=aiohttp.ClientTimeout(total=30),
+            ) as resp:
+                if resp.status == 401:
+                    raise OrbitAuthError("Zugangsschlüssel ungültig oder widerrufen")
+                try:
+                    data = await resp.json(content_type=None)
+                except (aiohttp.ContentTypeError, ValueError):
+                    data = None
+                if resp.status >= 400:
+                    message = data.get("error") if isinstance(data, dict) else None
+                    raise OrbitError(message or f"HTTP {resp.status}")
+                if not isinstance(data, dict):
+                    raise OrbitError("Unerwartete Antwort")
+                return data
+        except (aiohttp.ClientError, asyncio.TimeoutError) as err:
+            raise OrbitConnectionError(str(err) or "Orbit nicht erreichbar") from err
+
+    # ---------------------------------------------------------------- lesen
+
+    async def ping(self) -> dict[str, Any]:
+        return await self._request("GET", "/v1/ping")
+
+    async def stamp(self) -> int:
+        return int((await self._request("GET", "/v1/stamp")).get("stamp") or 0)
+
+    async def state(self) -> dict[str, Any]:
+        return await self._request("GET", "/v1/state")
+
+    async def events(self, start: str, end: str) -> list[dict[str, Any]]:
+        data = await self._request("GET", "/v1/events", params={"start": start, "end": end})
+        return list(data.get("events") or [])
+
+    # ---------------------------------------------------------------- schreiben
+
+    async def create_task(self, payload: dict[str, Any]) -> dict[str, Any]:
+        return await self._request("POST", "/v1/tasks", json=payload)
+
+    async def update_task(self, task_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+        return await self._request("PATCH", f"/v1/tasks/{task_id}", json=payload)
+
+    async def complete_task(self, task_id: str, by: str | None = None) -> dict[str, Any]:
+        return await self._request("POST", f"/v1/tasks/{task_id}/complete", json={"by": by} if by else {})
+
+    async def reopen_task(self, task_id: str) -> dict[str, Any]:
+        return await self._request("POST", f"/v1/tasks/{task_id}/reopen", json={})
+
+    async def create_event(self, payload: dict[str, Any]) -> dict[str, Any]:
+        return await self._request("POST", "/v1/events", json=payload)
+
+    async def add_item(self, list_id: str, name: str, quantity: str | None = None) -> dict[str, Any]:
+        return await self._request("POST", f"/v1/lists/{list_id}/items", json={"name": name, "quantity": quantity})
+
+    async def update_item(self, list_id: str, item_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+        return await self._request("PATCH", f"/v1/lists/{list_id}/items/{item_id}", json=payload)
+
+    async def delete_item(self, list_id: str, item_id: str) -> dict[str, Any]:
+        return await self._request("DELETE", f"/v1/lists/{list_id}/items/{item_id}")
+
+    # ---------------------------------------------------------------- Familien-Karte (v2)
+
+    async def toggle_subtask(self, task_id: str, subtask_id: str, done: bool) -> dict[str, Any]:
+        return await self._request("POST", f"/v1/tasks/{task_id}/subtasks/{subtask_id}", json={"done": done})
+
+    async def start_timer(self, seconds: int, label: str = "", emoji: str = "⏲️") -> dict[str, Any]:
+        return await self._request("POST", "/v1/timers", json={"seconds": seconds, "label": label, "emoji": emoji})
+
+    async def extend_timer(self, timer_id: str, seconds: int = 60) -> dict[str, Any]:
+        return await self._request("POST", f"/v1/timers/{timer_id}/extend", json={"seconds": seconds})
+
+    async def delete_timer(self, timer_id: str) -> dict[str, Any]:
+        return await self._request("DELETE", f"/v1/timers/{timer_id}")
+
+    async def recipes(self) -> dict[str, Any]:
+        return await self._request("GET", "/v1/recipes")
+
+    async def recipe(self, recipe_id: str) -> dict[str, Any]:
+        return await self._request("GET", f"/v1/recipes/{recipe_id}")
+
+    async def recipe_to_list(self, recipe_id: str, list_id: str, servings: int | None = None) -> dict[str, Any]:
+        body: dict[str, Any] = {"listId": list_id}
+        if servings:
+            body["servings"] = servings
+        return await self._request("POST", f"/v1/recipes/{recipe_id}/to-list", json=body)

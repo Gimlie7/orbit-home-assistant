@@ -1,0 +1,168 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Orbit",
+        "description": "Create the access key in the Orbit app: Settings → Family → Advanced → Home Assistant. The server address is shown there too.",
+        "data": {
+          "api_key": "Access key",
+          "url": "Server address"
+        }
+      },
+      "reauth_confirm": {
+        "title": "New access key",
+        "description": "The key was revoked or is no longer valid. Create a new one in the Orbit app.",
+        "data": {
+          "api_key": "Access key"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Access key invalid or revoked.",
+      "cannot_connect": "Cannot reach Orbit — check the address and internet connection.",
+      "wrong_family": "This key belongs to a different group or person."
+    },
+    "abort": {
+      "already_configured": "This group is already set up.",
+      "reauth_successful": "New key saved."
+    }
+  },
+  "entity": {
+    "calendar": {
+      "calendar": {
+        "name": "Calendar"
+      }
+    },
+    "todo": {
+      "tasks": {
+        "name": "Tasks"
+      },
+      "member_tasks": {
+        "name": "Tasks {member}"
+      }
+    },
+    "sensor": {
+      "tasks_today": {
+        "name": "Due today"
+      },
+      "tasks_overdue": {
+        "name": "Overdue"
+      },
+      "done_today": {
+        "name": "Done today"
+      },
+      "events_today": {
+        "name": "Events today"
+      },
+      "next_event": {
+        "name": "Next event"
+      },
+      "next_waste": {
+        "name": "Next bin collection"
+      },
+      "points": {
+        "name": "Points {member}"
+      },
+      "list_open": {
+        "name": "{list} open"
+      },
+      "timers": {
+        "name": "Running timers"
+      }
+    }
+  },
+  "services": {
+    "add_task": {
+      "name": "Add task",
+      "description": "Creates a task in Orbit.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Group",
+          "description": "Only needed with several Orbit groups."
+        },
+        "title": {
+          "name": "Title",
+          "description": "What needs doing."
+        },
+        "assignee": {
+          "name": "Assignee",
+          "description": "Name or id of a member (empty: everyone)."
+        },
+        "due": {
+          "name": "Due",
+          "description": "Day (YYYY-MM-DD) or time (ISO)."
+        },
+        "points": {
+          "name": "Points",
+          "description": "Points for completing it."
+        },
+        "description": {
+          "name": "Description",
+          "description": "More details."
+        }
+      }
+    },
+    "complete_task": {
+      "name": "Complete task",
+      "description": "Ticks off a task — with points and next repetition like in the app.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Group",
+          "description": "Only needed with several Orbit groups."
+        },
+        "task": {
+          "name": "Task",
+          "description": "Title or id."
+        },
+        "by": {
+          "name": "Done by",
+          "description": "Name or id of a member (empty: you)."
+        }
+      }
+    },
+    "add_event": {
+      "name": "Add event",
+      "description": "Creates an event in the Orbit calendar.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Group",
+          "description": "Only needed with several Orbit groups."
+        },
+        "title": {
+          "name": "Title",
+          "description": "What it is about."
+        },
+        "start": {
+          "name": "Start",
+          "description": "Day (YYYY-MM-DD, all day) or time (ISO)."
+        },
+        "end": {
+          "name": "End",
+          "description": "Default: one hour or one day."
+        },
+        "all_day": {
+          "name": "All day",
+          "description": "All-day event."
+        },
+        "location": {
+          "name": "Location",
+          "description": "Where."
+        },
+        "description": {
+          "name": "Description",
+          "description": "More details."
+        }
+      }
+    },
+    "refresh": {
+      "name": "Refresh",
+      "description": "Fetches the current state from Orbit right away.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Group",
+          "description": "Only needed with several Orbit groups."
+        }
+      }
+    }
+  }
+}
