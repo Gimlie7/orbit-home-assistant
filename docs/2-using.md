@@ -24,13 +24,20 @@ Everything you create in the app appears on the tablet by itself.
 
 ## Today
 
-<img src="images/today.webp" width="800" alt="Today tab">
+<img src="images/today.webp" width="800" alt="Today tab with the hint bar">
 
+* **Hint bar** at the top: bins going out today or tomorrow (and whose turn it is), birthdays, running timers with
+  the time left, today’s meal and how many tasks are overdue. Tap a timer or the overdue hint to jump there.
 * **Today’s events** and tomorrow’s.
 * **To do today** – only what is due today. Overdue tasks are folded away below (tap the red hint).
 * **Done today** – what was finished, by whom and at what time.
 * **Shopping list** – the list with the most open items; add and tick off right here.
+* **Today’s meal** from the meal plan – tap it to open the recipe in the planned servings.
+* **Who is where?** – everyone’s status from Orbit (🏠 home, 🚶 out, ⏰ back later; it expires after 12 hours like in
+  the app) and the latest **pinboard** messages of the last 24 hours.
 * **Points** – the family ranking. **Bin collection** and running **timers** if there are any.
+
+<img src="images/today-status.webp" width="800" alt="Today’s meal, who is where and the pinboard">
 
 You choose which sections appear and in which order → [3 · Customizing](3-customizing.md).
 
@@ -69,6 +76,10 @@ check again to reopen it (the points are booked back).
 * Change **Assigned to**: tap everyone or one or more people.
 * Change the **points** with − and +.
 * Mark it **Done** or **Move to tomorrow**.
+* Tasks like **“Cook: lasagne”** that Orbit creates after shopping for a recipe show a 🍳. **Open recipe** opens it
+  straight away in the servings you shopped for.
+
+<img src="images/task-recipe.webp" width="700" alt="Task with Open recipe in the shopped servings">
 
 ## Calendar
 
@@ -102,7 +113,8 @@ events from Outlook, Google or subscribed calendars.
 
 <img src="images/shopping.webp" width="800" alt="Shopping list with amounts">
 
-* Switch between lists at the top (number = open items).
+* Switch between lists at the top (number = open items). Each list has its symbol and color from the app
+  (🛒 shopping, 💊 pharmacy, 🧴 drugstore …).
 * **Add with an amount:** “2 l milk”, “500 g mince”, “eggs x6”, “3 bananas” – the amount is recognized. Several at
   once with commas: “milk, 6 eggs, butter”. Items already on the list are not added twice.
 * **Tick off:** tap the row. It moves to “Ticked off” on the right – tap it there again if it was a mistake.
@@ -121,13 +133,27 @@ Search at the top, categories below. Tap a recipe to open it:
   duplicates.
 * **Start timer:** starts a timer with the preparation time.
 
+**Cooking mode:** tap ingredients to tick them off while you get them out, and tap steps when they are done. The
+current step is highlighted; the big **Step done** button moves on – handy with flour on your hands. **Start over**
+clears the ticks; they also disappear when you close the recipe (they are only kept on the tablet).
+
+<img src="images/cooking.webp" width="800" alt="Recipe with ticked ingredients and steps">
+
+## Meal plan
+
+<img src="images/meal-plan.webp" width="800" alt="Meal plan for the next two weeks">
+
+What is planned for the next two weeks, one box per day. Dishes with a recipe show 📖 – tap them to open the recipe
+in the planned servings (with cooking mode). The meal plan itself is filled in the Orbit app.
+
 ## Timer
 
 <img src="images/timer.webp" width="800" alt="Timer">
 
-Choose what it is for (pasta, eggs, pizza … or your own name), then tap a time – or enter your own time in minutes
-below. Running timers count down in large digits; **+1 min** extends, **Stop** ends. When one runs out, the tablet
-plays a chime and Orbit sends the usual notification to the phones.
+Choose what it is for (pasta, eggs, pizza … or your own name), under **Notify** who gets the notification
+(everyone, or tap one or more people), then tap a time – or enter your own time in minutes below. Running timers
+count down in large digits; **+1 min** extends, the red **■ Stop** ends. When one runs out, the tablet plays a chime
+and Orbit sends the notification to the phones you chose; **✕ Remove** clears it.
 
 ## Home
 

@@ -163,6 +163,32 @@
           "description": "Nur nötig bei mehreren Orbit-Gruppen."
         }
       }
+    },
+    "start_timer": {
+      "name": "Timer starten",
+      "description": "Startet einen Küchen-Timer in Orbit – wie in der App, mit Nachricht am Ende.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Gruppe",
+          "description": "Nur bei mehreren Orbit-Gruppen nötig."
+        },
+        "minutes": {
+          "name": "Minuten",
+          "description": "Wie lange."
+        },
+        "label": {
+          "name": "Wofür",
+          "description": "Z. B. Nudeln, Eier, Pizza."
+        },
+        "emoji": {
+          "name": "Emoji",
+          "description": "Symbol am Timer."
+        },
+        "notify": {
+          "name": "Benachrichtigen",
+          "description": "Namen der Personen, die die Nachricht bekommen (leer: alle)."
+        }
+      }
     }
   },
   "options": {

@@ -12,6 +12,7 @@ from typing import Any
 from homeassistant.components.todo import TodoItem, TodoItemStatus, TodoListEntity, TodoListEntityFeature
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
 
@@ -222,6 +223,25 @@ class OrbitShoppingList(OrbitEntity, TodoListEntity):
     def name(self) -> str | None:
         lst = self._list()
         return lst["name"] if lst else None
+
+    async def async_added_to_hass(self) -> None:
+        """Sprach-Alias: Assist findet die Liste unter ihrem Orbit-Namen („Füge Milch zu Wocheneinkauf hinzu“).
+        Nur wenn noch kein Alias gesetzt ist — eigene Aliase bleiben unangetastet."""
+        await super().async_added_to_hass()
+        lst = self._list()
+        if not lst or not self.registry_entry or self.registry_entry.aliases:
+            return
+        aliases = {lst["name"]}
+        # Die erste Einkaufsliste heißt für die Sprache außerdem „Einkaufsliste“ / „Shopping list“.
+        shopping = [x for x in (self.coordinator.data or {}).get("lists") or [] if x.get("kind") == "shopping"]
+        taken = {
+            (st.attributes.get("friendly_name") or "").strip().lower()
+            for st in self.hass.states.async_all("todo")
+            if st.entity_id != self.entity_id
+        }
+        if shopping and shopping[0]["id"] == self._list_id:
+            aliases |= {n for n in ("Einkaufsliste", "Shopping list") if n.lower() not in taken}
+        er.async_get(self.hass).async_update_entity(self.entity_id, aliases=aliases)
 
     @property
     def available(self) -> bool:

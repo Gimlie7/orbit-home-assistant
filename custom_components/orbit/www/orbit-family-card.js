@@ -28,7 +28,7 @@
  * `strategy: { type: custom:orbit }` (baut die Seite „Familie“ von selbst).
  */
 
-const VERSION = '1.4.0';
+const VERSION = '1.5.0';
 
 const DE = {
   today: 'Heute', tasks: 'Aufgaben', calendar: 'Kalender', shopping: 'Einkauf', recipes: 'Rezepte', timer: 'Timer',
@@ -57,6 +57,12 @@ const DE = {
   new_task: 'Neue Aufgabe', nothing_open: 'Hier ist nichts offen 🎉', in_app_hint:
     'Wiederholungen, Erinnerungen und Unterpunkte bitte in der Orbit-App anlegen.', all_day_h: 'Ganztägig',
   prev_day: 'Tag zurück', next_day: 'Tag vor', during_day: 'Im Lauf des Tages',
+  meals: 'Essensplan', no_meals: 'Noch nichts geplant — der Essensplan wird in der Orbit-App gefüllt.',
+  meals_today: 'Heute gibt es', open_recipe: 'Rezept öffnen', notify: 'Nachricht an', status: 'Wer ist wo?',
+  st_home: 'Zuhause', st_away: 'Unterwegs', st_late: 'Kommt später', st_none: 'Nichts gesagt', wall: 'Pinnwand',
+  next_step: 'Schritt erledigt', all_steps_done: 'Alle Schritte erledigt 🎉', reset_cook: 'Von vorn',
+  steps_done: 'Schritte', overdue_n: 'überfällig', birthday_today: 'hat heute Geburtstag', birthday_tomorrow: 'hat morgen Geburtstag',
+  waste_today: 'heute raus', waste_tomorrow: 'morgen raus', night_tap: 'Antippen zum Aufwecken', next_event: 'Als Nächstes',
 };
 const EN = {
   today: 'Today', tasks: 'Tasks', calendar: 'Calendar', shopping: 'Shopping', recipes: 'Recipes', timer: 'Timer',
@@ -83,6 +89,12 @@ const EN = {
   new_task: 'New task', nothing_open: 'Nothing open here 🎉', in_app_hint:
     'Please set up repeats, reminders and subtasks in the Orbit app.', all_day_h: 'All day',
   prev_day: 'Previous day', next_day: 'Next day', during_day: 'During the day',
+  meals: 'Meal plan', no_meals: 'Nothing planned yet — the meal plan is filled in the Orbit app.',
+  meals_today: 'Today’s meal', open_recipe: 'Open recipe', notify: 'Notify', status: 'Who is where?',
+  st_home: 'Home', st_away: 'Out', st_late: 'Back later', st_none: 'No status', wall: 'Pinboard',
+  next_step: 'Step done', all_steps_done: 'All steps done 🎉', reset_cook: 'Start over',
+  steps_done: 'steps', overdue_n: 'overdue', birthday_today: 'has a birthday today', birthday_tomorrow: 'has a birthday tomorrow',
+  waste_today: 'goes out today', waste_tomorrow: 'goes out tomorrow', night_tap: 'Tap to wake', next_event: 'Next up',
 };
 
 const PALETTE = ['#2e7d32', '#1565c0', '#c2185b', '#ef6c00', '#6a1b9a', '#00838f', '#5d4037', '#ad1457'];
@@ -93,19 +105,38 @@ const TIMER_LABELS = [
 ];
 const TABS = [
   ['today', 'mdi:home-heart'], ['tasks', 'mdi:checkbox-marked-circle-outline'], ['calendar', 'mdi:calendar-month'],
-  ['shopping', 'mdi:cart-outline'], ['recipes', 'mdi:silverware-fork-knife'], ['timer', 'mdi:timer-outline'],
-  ['home', 'mdi:home-thermometer-outline'],
+  ['shopping', 'mdi:cart-outline'], ['recipes', 'mdi:silverware-fork-knife'], ['meals', 'mdi:food-variant'],
+  ['timer', 'mdi:timer-outline'], ['home', 'mdi:home-thermometer-outline'],
 ];
 
-const TODAY_PANELS = ['events', 'tasks', 'done', 'shopping', 'timers', 'points', 'waste'];
+/** Bereichsfarben wie in der App (dashboard_config.dart) — mit „Bereichsfarben“ im Editor (Standard an). */
+const AREA_COLORS = {
+  today: null, tasks: '#3BA776', calendar: '#3F7CD8', shopping: '#EF8A2F', recipes: '#E2574C', meals: '#C77D3A',
+  timer: '#E0864A', home: '#1FA39A',
+};
+
+/** Motive der Listen in der App → Symbol (falls der Server noch den Schlüssel schickt, z. B. „basket“). */
+const LIST_EMOJI = {
+  basket: '🛒', food: '🍎', drugstore: '🧴', pharmacy: '💊', furniture: '🛋️', car: '🚗', tools: '🔧', garden: '🌱',
+  gift: '🎁', pets: '🐾', baby: '🍼', party: '🎉', clothes: '👕', tech: '💻', office: '✏️', travel: '✈️',
+};
+const listEmoji = (l) => {
+  const icon = l && l.icon ? String(l.icon) : '';
+  if (LIST_EMOJI[icon]) return LIST_EMOJI[icon];
+  if (icon && !/^[a-z_]+$/i.test(icon)) return icon;
+  return l && l.kind && l.kind !== 'shopping' ? '📝' : '🛒';
+};
+const FONT_ZOOM = { normal: 1, large: 1.15, xlarge: 1.3 };
+
+const TODAY_PANELS = ['hints', 'events', 'tasks', 'done', 'shopping', 'meals', 'status', 'timers', 'points', 'waste'];
 const PANEL_LABELS = {
   de: {
-    events: 'Termine', tasks: 'Heute zu tun', done: 'Heute erledigt', shopping: 'Einkaufsliste', timers: 'Timer',
-    points: 'Punkte', waste: 'Müllabfuhr',
+    hints: 'Hinweis-Leiste oben', events: 'Termine', tasks: 'Heute zu tun', done: 'Heute erledigt', shopping: 'Einkaufsliste',
+    meals: 'Heute gibt es (Essensplan)', status: 'Wer ist wo? und Pinnwand', timers: 'Timer', points: 'Punkte', waste: 'Müllabfuhr',
   },
   en: {
-    events: 'Events', tasks: 'To do today', done: 'Done today', shopping: 'Shopping list', timers: 'Timers',
-    points: 'Points', waste: 'Bin collection',
+    hints: 'Hint bar at the top', events: 'Events', tasks: 'To do today', done: 'Done today', shopping: 'Shopping list',
+    meals: 'Today’s meal (meal plan)', status: 'Who is where? and pinboard', timers: 'Timers', points: 'Points', waste: 'Bin collection',
   },
 };
 
@@ -177,13 +208,45 @@ class OrbitFamilyCard extends HTMLElement {
     this._todayPanels = today.length ? today : TODAY_PANELS;
     this._ui = this._ui || {
       tab: null, listId: null, sheet: null, recipeQuery: '', recipeCat: null, servings: null,
-      newTaskFor: [], newTaskDay: 'today', inputs: {}, taskWho: '', taskWhen: 'all',
+      newTaskFor: [], newTaskDay: 'today', inputs: {}, taskWho: '', taskWhen: 'all', timerFor: [], cook: null,
     };
     const start = this._config.start_tab && this._tabs.includes(this._config.start_tab) ? this._config.start_tab : this._tabs[0];
     if (!this._ui.tab || !this._tabs.includes(this._ui.tab) || before.start_tab !== this._config.start_tab) this._ui.tab = start;
     this._homeCards = null;
     if (!this.shadowRoot) this.attachShadow({ mode: 'open' });
     this._render();
+  }
+
+  /** Bereichsfarben wie in der App (Standard an; aus: alles in der einen Farbe). */
+  get _areaColors() {
+    return this._config.area_colors !== false;
+  }
+
+  /** Nachtmodus: zwischen night_start und night_end gedimmt — ein Tipp weckt für zwei Minuten. */
+  _isNight(now = new Date()) {
+    if (!this._config.night_mode) return false;
+    if (this._wokeUntil && Date.now() < this._wokeUntil) return false;
+    const start = Number.isFinite(Number(this._config.night_start)) ? Number(this._config.night_start) : 22;
+    const end = Number.isFinite(Number(this._config.night_end)) ? Number(this._config.night_end) : 6;
+    const h = now.getHours();
+    if (start === end) return false;
+    return start < end ? h >= start && h < end : h >= start || h < end;
+  }
+
+  _nightScreen() {
+    const s = this._state;
+    const now = new Date();
+    const upcoming = s ? [...this._eventsOn(this._today), ...this._eventsOn(addDays(this._today, 1))]
+      .filter((e) => e.allDay ? e.end > this._today : Date.parse(e.end) > Date.now())[0] : null;
+    const waste = s && (s.waste || []).find((w) => w.next === addDays(this._today, 1) || w.next === this._today);
+    const timers = s ? (s.timers || []).filter((t) => t.status === 'running') : [];
+    return `<div class="night" data-act="wake">
+      <div class="night-clock" data-clock>${esc(now.toLocaleTimeString(this._locale(), { hour: '2-digit', minute: '2-digit' }))}</div>
+      <div class="night-date">${esc(now.toLocaleDateString(this._locale(), { weekday: 'long', day: 'numeric', month: 'long' }))}</div>
+      ${timers.map((tm) => `<div class="night-line">${esc(tm.emoji || '⏲️')} ${esc(tm.label || this.t('timer'))} <b data-ends="${esc(tm.endsAt)}">${this._left(tm.endsAt)}</b></div>`).join('')}
+      ${upcoming ? `<div class="night-line">${esc(this.t('next_event'))}: ${esc(upcoming.title)} · ${esc(upcoming.allDay ? this._relDay(upcoming.start) : `${this._relDay(dayKey(new Date(upcoming.start)))}, ${this._fmtTime(upcoming.start)}`)}</div>` : ''}
+      ${waste ? `<div class="night-line">${esc(waste.emoji || '🗑️')} ${esc(waste.name)} ${esc(this.t(waste.next === this._today ? 'waste_today' : 'waste_tomorrow'))}</div>` : ''}
+      <div class="night-hint">${esc(this.t('night_tap'))}</div></div>`;
   }
 
   get _showHeader() {
@@ -406,6 +469,7 @@ class OrbitFamilyCard extends HTMLElement {
     }
     if (t.points && !done) chips.push(`<span class="chip pts">★ ${t.points}</span>`);
     if (t.recurring && !done) chips.push('<span class="chip">↻</span>');
+    if (t.recipeId && !done) chips.push('<span class="chip now">🍳</span>');
     const subs = t.subtasks || [];
     if (subs.length) chips.push(`<span class="chip">${subs.filter((s) => s.done).length}/${subs.length}</span>`);
     const who = showWho
@@ -418,6 +482,63 @@ class OrbitFamilyCard extends HTMLElement {
       <div class="task-main"><div class="task-title">${esc(t.title)}</div><div class="chips">${chips.join('')}</div></div>
       <div class="task-who">${who}</div>
     </div>`;
+  }
+
+  /** Die Leiste oben auf „Heute“: Müll, Geburtstage, laufende Timer, Essen, Überfälliges. */
+  _hints() {
+    const s = this._state;
+    const tomorrow = addDays(this._today, 1);
+    const out = [];
+    for (const w of s.waste || []) {
+      if (w.next === this._today || w.next === tomorrow) {
+        out.push(`<span class="hint ${w.next === this._today ? 'hot' : ''}">${esc(w.emoji || '🗑️')} ${esc(w.name)} ${esc(this.t(w.next === this._today ? 'waste_today' : 'waste_tomorrow'))}${w.assigneeName ? ` · ${esc(w.assigneeName)}` : ''}</span>`);
+      }
+    }
+    for (const [day, key] of [[this._today, 'birthday_today'], [tomorrow, 'birthday_tomorrow']]) {
+      for (const e of this._eventsOn(day).filter((x) => x.birthday)) {
+        out.push(`<span class="hint ${day === this._today ? 'hot' : ''}">🎂 ${esc(e.title.replace(/🎂/g, '').trim())} ${esc(this.t(key))}</span>`);
+      }
+    }
+    for (const tm of (s.timers || []).filter((x) => x.status === 'running')) {
+      out.push(`<span class="hint" data-act="tab" data-tab="timer">${esc(tm.emoji || '⏲️')} ${esc(tm.label || this.t('timer'))} <b data-ends="${esc(tm.endsAt)}">${this._left(tm.endsAt)}</b></span>`);
+    }
+    for (const m of (s.meals || []).filter((x) => x.day === this._today).slice(0, 2)) {
+      out.push(`<span class="hint" ${m.recipeId ? `data-act="open-recipe" data-id="${esc(m.recipeId)}" data-servings="${m.servings || ''}"` : ''}>🍽️ ${esc(m.name)}</span>`);
+    }
+    const overdue = this._openTasks().filter((t) => t.dueDay && t.dueDay < this._today).length;
+    if (overdue) out.push(`<span class="hint warn" data-act="tab" data-tab="tasks">⚠️ ${overdue} ${esc(this.t('overdue_n'))}</span>`);
+    return out.length ? `<div class="hints">${out.join('')}</div>` : '';
+  }
+
+  _statusPanel() {
+    const s = this._state;
+    const icon = { home: '🏠', away: '🚶', late: '⏰' };
+    const people = this._members.map((m) => `<div class="st"><span class="st-av">${this._avatar(m.id, 36)}<i>${icon[m.status] || ''}</i></span>
+      <span class="st-name">${esc(m.name)}</span><span class="muted small">${esc(this.t(m.status ? `st_${m.status}` : 'st_none'))}</span></div>`).join('');
+    const wall = (s.wall || []).slice(0, 4).map((w) => `<div class="post">${w.authorId ? this._avatar(w.authorId, 26) : ''}
+      <div><div class="post-text">${w.mood ? `<span class="mood">${esc(w.mood)}</span> ` : ''}${esc(w.text)}</div>
+      <div class="muted small">${esc(w.authorName)} · ${esc(this._fmtTime(w.createdAt))}</div></div></div>`).join('');
+    return `<section class="panel"><h3>${esc(this.t('status'))}</h3><div class="status-row">${people}</div>
+      ${wall ? `<h4>📌 ${esc(this.t('wall'))}</h4>${wall}` : ''}</section>`;
+  }
+
+  _mealRow(m) {
+    const img = m.recipeId && this._recipeDetails && this._recipeDetails[m.recipeId] && this._recipeDetails[m.recipeId].image;
+    const attrs = m.recipeId ? `data-act="open-recipe" data-id="${esc(m.recipeId)}" data-servings="${m.servings || ''}"` : '';
+    return `<div class="meal ${m.recipeId ? 'clickable' : ''}" ${attrs}>
+      <div class="meal-img" ${img ? `style="background-image:url('${esc(img)}')"` : ''}>${img ? '' : '🍽️'}</div>
+      <div><div class="meal-name">${esc(m.name)}</div>${m.servings ? `<div class="muted small">👥 ${m.servings} ${esc(this.t('servings'))}</div>` : ''}</div>
+      ${m.recipeId ? '<span class="chip now">📖</span>' : ''}</div>`;
+  }
+
+  _viewMeals() {
+    const meals = (this._state && this._state.meals) || [];
+    if (!meals.length) return `<section class="panel"><div class="empty"><ha-icon icon="mdi:food-variant"></ha-icon><p class="muted">${esc(this.t('no_meals'))}</p></div></section>`;
+    const days = [...new Set(meals.map((m) => m.day))];
+    this._loadRecipeImages(meals.filter((m) => m.recipeId).map((m) => ({ id: m.recipeId, hasImage: true })).slice(0, 14));
+    return `<div class="grid three">${days.map((day) => `<section class="panel ${day === this._today ? 'day is-today' : ''}">
+      <h3>${esc(this._relDay(day))}${day === this._today || day === addDays(this._today, 1) ? ` <span class="muted small">${esc(this._fmtDay(day, { weekday: 'short', day: 'numeric', month: 'short' }))}</span>` : ''}</h3>
+      ${meals.filter((m) => m.day === day).map((m) => this._mealRow(m)).join('')}</section>`).join('')}</div>`;
   }
 
   _eventRow(e) {
@@ -446,7 +567,7 @@ class OrbitFamilyCard extends HTMLElement {
         <div class="timer-left" data-ends="${esc(tm.endsAt)}">${done ? esc(this.t('finished')) : this._left(tm.endsAt)}</div></div>
       <div class="timer-actions">
         <button class="pill" data-act="timer-extend" data-id="${esc(tm.id)}" data-sec="${done ? tm.durationSeconds || 60 : 60}">${done ? esc(this.t('again')) : `+1 ${esc(this.t('min'))}`}</button>
-        <button class="pill ghost" data-act="timer-stop" data-id="${esc(tm.id)}">${esc(done ? this.t('remove') : this.t('stop'))}</button>
+        <button class="pill stop" data-act="timer-stop" data-id="${esc(tm.id)}">${done ? '✕' : '■'} ${esc(done ? this.t('remove') : this.t('stop'))}</button>
       </div></div>`;
   }
 
@@ -482,7 +603,7 @@ class OrbitFamilyCard extends HTMLElement {
           ${overdue.slice(0, 5).map((t) => this._taskRow(t)).join('')}
           ${overdue.length > 5 && this._tabs.includes('tasks') ? `<button class="link" data-act="tab" data-tab="tasks">${esc(this.t('show_all'))} (${overdue.length})</button>` : ''}</details>` : ''}</section>`,
       done: () => (done.length ? `<section class="panel"><h3>${esc(this.t('done_today'))} <span class="count ok">${done.length}</span></h3>${done.slice(0, 8).map((t) => this._taskRow(t, { compact: true })).join('')}</section>` : ''),
-      shopping: () => (list ? `<section class="panel"><h3>${esc(list.name)} <span class="count">${list.items.filter((i) => !i.checked).length}</span></h3>
+      shopping: () => (list ? `<section class="panel"><h3>${esc(listEmoji(list))} ${esc(list.name)} <span class="count">${list.items.filter((i) => !i.checked).length}</span></h3>
         ${this._addItemForm(list)}
         ${list.items.filter((i) => !i.checked).slice(0, 8).map((i) => this._itemRow(list, i)).join('') || `<p class="muted">${esc(this.t('no_items'))}</p>`}</section>` : ''),
       timers: () => (timers.length ? `<section class="panel"><h3>${esc(this.t('timer'))}</h3>${timers.map((tm) => this._timerCard(tm)).join('')}</section>` : ''),
@@ -491,9 +612,17 @@ class OrbitFamilyCard extends HTMLElement {
         const ranking = [...this._members].sort((a, b) => b.points - a.points);
         return `<section class="panel"><h3>${esc(this.t('points'))}</h3><div class="ranking">${ranking.map((m, i) => `<div class="rank"><span class="pos">${i + 1}</span>${this._avatar(m.id, 32)}<span class="rank-name">${esc(m.name)}</span><span class="rank-pts">${m.points.toLocaleString(this._locale())}</span></div>`).join('')}</div></section>`;
       },
+      hints: () => this._hints(),
+      meals: () => {
+        const today = (s.meals || []).filter((m) => m.day === this._today);
+        if (!today.length) return '';
+        return `<section class="panel"><h3>🍽️ ${esc(this.t('meals_today'))}</h3>${today.map((m) => this._mealRow(m)).join('')}</section>`;
+      },
+      status: () => this._statusPanel(),
       waste: () => (s.waste && s.waste.length ? `<section class="panel"><h3>${esc(this.t('waste'))}</h3>${s.waste.slice(0, 4).map((w) => `<div class="waste"><span>${esc(w.emoji)} ${esc(w.name)}</span><span class="chip ${w.next === addDays(this._today, 1) ? 'now' : ''}">${esc(this._relDay(w.next))}${w.assigneeName ? ` · ${esc(w.assigneeName)}` : ''}</span></div>`).join('')}</section>` : ''),
     };
-    return `<div class="grid three masonry">${this._todayPanels.map((k) => panels[k]()).join('')}</div>`;
+    const hints = this._todayPanels.includes('hints') ? panels.hints() : '';
+    return `${hints}<div class="grid three masonry">${this._todayPanels.filter((k) => k !== 'hints').map((k) => panels[k]()).join('')}</div>`;
   }
 
   /** Neue Aufgabe (im Fenster): nur das Nötigste — alles Weitere in der App. */
@@ -754,7 +883,7 @@ class OrbitFamilyCard extends HTMLElement {
     if (!list) return `<section class="panel"><p class="muted">${esc(this.t('no_items'))}</p></section>`;
     const open = list.items.filter((i) => !i.checked);
     const checked = list.items.filter((i) => i.checked);
-    return `<div class="chips wrap tabs-lists">${lists.map((l) => `<button class="pill sel ${l.id === list.id ? 'on' : ''}" data-act="list" data-id="${esc(l.id)}">${esc(l.icon || (l.kind === 'shopping' ? '🛒' : '📝'))} ${esc(l.name)} <span class="count">${l.items.filter((i) => !i.checked).length}</span></button>`).join('')}</div>
+    return `<div class="chips wrap tabs-lists">${lists.map((l) => `<button class="pill sel ${l.id === list.id ? 'on' : ''}" ${l.color && this._areaColors ? `style="--o-green:${esc(l.color)}"` : ''} data-act="list" data-id="${esc(l.id)}">${esc(listEmoji(l))} ${esc(l.name)} <span class="count">${l.items.filter((i) => !i.checked).length}</span></button>`).join('')}</div>
       <div class="grid two">
         <section class="panel">${this._addItemForm(list)}
           ${open.map((i) => this._itemRow(list, i)).join('') || `<p class="muted big-empty">${esc(this.t('no_items'))}</p>`}</section>
@@ -821,6 +950,11 @@ class OrbitFamilyCard extends HTMLElement {
       <section class="panel"><h3>${esc(this.t('start_timer'))}</h3>
         <div class="chips wrap">${TIMER_LABELS.map(([de, en, e]) => [this.t('today') === 'Today' ? en : de, e]).map(([l, e]) => `<button class="pill sel ${label === l ? 'on' : ''}" data-act="timer-label" data-label="${esc(l)}" data-emoji="${esc(e)}">${e} ${esc(l)}</button>`).join('')}</div>
         <div class="add"><input id="in-timer-label" placeholder="${esc(this.t('label'))}" autocomplete="off"></div>
+        <h4>🔔 ${esc(this.t('notify'))}</h4>
+        <div class="chips wrap">${[['', this.t('everyone')], ...this._members.map((m) => [m.id, m.name])].map(([id, name]) => {
+          const on = id ? this._ui.timerFor.includes(id) : !this._ui.timerFor.length;
+          return `<button class="pill sel ${on ? 'on' : ''}" data-act="timer-for" data-id="${esc(id)}">${id ? this._avatar(id, 20) : ''}${esc(name)}</button>`;
+        }).join('')}</div>
         <div class="presets">${TIMER_PRESETS.map((m) => `<button class="preset" data-act="timer-start" data-min="${m}">${m}<small>${esc(this.t('min'))}</small></button>`).join('')}</div>
         <form class="add" data-form="timer"><input id="in-timer-min" type="number" min="1" max="1440" placeholder="${esc(this.t('custom'))} (${esc(this.t('min'))})"><button class="pill solid" type="submit">${esc(this.t('start'))}</button></form>
       </section></div>`;
@@ -875,6 +1009,7 @@ class OrbitFamilyCard extends HTMLElement {
       ${done ? '' : `<h4>${esc(this.t('assigned'))}</h4><div class="chips wrap">${assignChips}</div>
       <h4>${esc(this.t('points'))}</h4><div class="stepper"><button class="pill" data-act="points" data-task="${esc(t.id)}" data-delta="-1">−</button><span class="big-num">${t.points}</span><button class="pill" data-act="points" data-task="${esc(t.id)}" data-delta="1">+</button></div>`}
       <div class="sheet-actions">
+        ${t.recipeId ? `<button class="pill" data-act="open-recipe" data-id="${esc(t.recipeId)}" data-servings="${t.recipeServings || ''}">🍳 ${esc(this.t('open_recipe'))}${t.recipeServings ? ` · ${t.recipeServings} ${esc(this.t('servings'))}` : ''}</button>` : ''}
         ${done ? `<button class="pill" data-act="reopen" data-id="${esc(t.id)}">${esc(this.t('reopen'))}</button>` : `<button class="pill solid" data-act="complete" data-id="${esc(t.id)}">✓ ${esc(this.t('mark_done'))}</button>
         <button class="pill" data-act="tomorrow" data-id="${esc(t.id)}">${esc(this.t('move_tomorrow'))}</button>`}
         <button class="pill ghost" data-act="close">${esc(this.t('close'))}</button></div>`;
@@ -922,6 +1057,15 @@ class OrbitFamilyCard extends HTMLElement {
     const img = r.image || r.imageUrl;
     const steps = (r.instructions || '').split(/\n+/).map((s) => s.trim()).filter(Boolean);
     const lists = this._shoppingLists().filter((l) => l.kind === 'shopping');
+    // Kochen am Tablet: Zutaten und Schritte abhaken (nur hier, bis das Rezept zu ist).
+    const cook = this._cook(id);
+    let current = -1;
+    for (let n = 0; n < steps.length; n++) {
+      if (!cook.steps.has(n)) {
+        current = n;
+        break;
+      }
+    }
     return `${img ? `<div class="hero-img" style="background-image:url('${esc(img)}')"></div>` : ''}
       <h2>${esc(r.name)}</h2>
       <div class="chips">${r.prepTimeMinutes ? `<span class="chip">⏱ ${r.prepTimeMinutes} ${esc(this.t('minutes_short'))}</span>` : ''}${r.caloriesPerServing ? `<span class="chip">${r.caloriesPerServing} kcal</span>` : ''}${r.createdByName ? `<span class="chip">${esc(this.t('by'))} ${esc(r.createdByName)}</span>` : ''}</div>
@@ -929,14 +1073,21 @@ class OrbitFamilyCard extends HTMLElement {
       <div class="grid two recipe-body"><div>
         <h4>${esc(this.t('ingredients'))}</h4>
         <div class="stepper"><button class="pill" data-act="servings" data-delta="-1">−</button><span class="big-num">${servings}</span><span class="muted">${esc(this.t('servings'))}</span><button class="pill" data-act="servings" data-delta="1">+</button></div>
-        <ul class="ingredients">${r.ingredients.map((i) => `<li>${i.quantity ? `<span class="qty">${esc(scaleQty(i.quantity, factor))}</span>` : '<span class="dot">•</span>'} ${esc(i.name)}</li>`).join('')}</ul>
+        <ul class="ingredients">${r.ingredients.map((i, n) => `<li class="tick ${cook.ings.has(n) ? 'is-done' : ''}" data-act="ing" data-i="${n}"><span class="box ${cook.ings.has(n) ? 'on' : ''}">${cook.ings.has(n) ? '✓' : ''}</span>${i.quantity ? `<span class="qty">${esc(scaleQty(i.quantity, factor))}</span>` : ''} <span>${esc(i.name)}</span></li>`).join('')}</ul>
         ${lists.length ? `<h4>🛒 ${esc(this.t('to_shopping'))}</h4><div class="chips wrap">${lists.map((l) => `<button class="pill" data-act="recipe-to-list" data-id="${esc(r.id)}" data-list="${esc(l.id)}" data-servings="${servings}">+ ${esc(l.name)}</button>`).join('')}</div>` : ''}
       </div><div>
-        <h4>${esc(this.t('steps'))}</h4>
-        <ol class="steps">${steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
+        <h4>${esc(this.t('steps'))} ${steps.length ? `<span class="count">${cook.steps.size}/${steps.length}</span>` : ''}</h4>
+        <ol class="steps">${steps.map((st, n) => `<li class="step ${cook.steps.has(n) ? 'is-done' : ''} ${n === current ? 'current' : ''}" data-act="step" data-i="${n}">${esc(st)}</li>`).join('')}</ol>
+        ${steps.length ? (current >= 0 ? `<button class="pill solid big" data-act="next-step" data-n="${steps.length}">✓ ${esc(this.t('next_step'))} (${current + 1}/${steps.length})</button>` : `<p class="ok-text">${esc(this.t('all_steps_done'))}</p>`) : ''}
+        ${cook.steps.size || cook.ings.size ? `<button class="link" data-act="cook-reset">↺ ${esc(this.t('reset_cook'))}</button>` : ''}
         ${r.prepTimeMinutes ? `<button class="pill solid" data-act="timer-start" data-min="${r.prepTimeMinutes}" data-label="${esc(r.name)}" data-emoji="🍳">⏲️ ${esc(this.t('start_timer'))}: ${r.prepTimeMinutes} ${esc(this.t('min'))}</button>` : ''}
       </div></div>
       <div class="sheet-actions"><button class="pill ghost" data-act="close">${esc(this.t('close'))}</button></div>`;
+  }
+
+  _cook(id) {
+    if (!this._ui.cook || this._ui.cook.recipe !== id) this._ui.cook = { recipe: id, ings: new Set(), steps: new Set() };
+    return this._ui.cook;
   }
 
   _sheet() {
@@ -964,8 +1115,9 @@ class OrbitFamilyCard extends HTMLElement {
     const w = this._config.weather && this._hass && this._hass.states[this._config.weather];
     const weather = w ? `<span class="weather">${esc(w.attributes.temperature ?? '')}${esc(w.attributes.temperature_unit || '°')} · ${esc(this._hass.formatEntityState ? this._hass.formatEntityState(w) : w.state)}</span>` : '';
     const icons = Object.fromEntries(TABS);
+    const tabColor = (k) => (this._areaColors && AREA_COLORS[k] ? `style="--o-green:${AREA_COLORS[k]}"` : '');
     const tabs = this._tabs.length > 1
-      ? `<nav class="tabs">${this._tabs.map((k) => `<button class="tab ${this._ui.tab === k ? 'on' : ''}" data-act="tab" data-tab="${k}"><ha-icon icon="${icons[k]}"></ha-icon><span>${esc(this.t(k))}</span></button>`).join('')}</nav>`
+      ? `<nav class="tabs">${this._tabs.map((k) => `<button class="tab ${this._ui.tab === k ? 'on' : ''}" ${tabColor(k)} data-act="tab" data-tab="${k}"><ha-icon icon="${icons[k]}"></ha-icon><span>${esc(this.t(k))}</span></button>`).join('')}</nav>`
       : '';
     if (!this._showHeader) return `<header class="top bare">${tabs}</header>`;
     const name = this._config.title || (s ? s.family.name : 'Orbit');
@@ -1002,16 +1154,29 @@ class OrbitFamilyCard extends HTMLElement {
       const views = {
         today: () => this._viewToday(), tasks: () => this._viewTasks(), calendar: () => this._viewCalendar(),
         shopping: () => this._viewShopping(), recipes: () => this._viewRecipes(), timer: () => this._viewTimer(),
+        meals: () => this._viewMeals(),
         home: () => this._viewHome(),
       };
       body = (views[this._ui.tab] || views.today)();
     }
-    const dark = !!(this._hass && this._hass.themes && this._hass.themes.darkMode);
+    const theme = this._config.theme || 'auto';
+    const dark = theme === 'dark' || (theme === 'auto' && !!(this._hass && this._hass.themes && this._hass.themes.darkMode));
     const accent = accentColor(this._config.accent);
-    root.innerHTML = `<style>${STYLE}</style><ha-card class="orbit ${dark ? 'dark' : ''} ${this.constructor.fixedTab ? 'single' : ''}" ${accent ? `style="--o-green:${esc(accent)}"` : ''}>
+    const area = this._areaColors ? AREA_COLORS[this._ui.tab] : null;
+    const zoom = FONT_ZOOM[this._config.font_scale] || 1;
+    const bg = this._config.background || 'default';
+    const bgImage = bg === 'image' && this._config.background_image ? String(this._config.background_image) : '';
+    const cardStyle = [
+      accent ? `--o-green:${esc(accent)}` : '',
+      bgImage ? `background-image:url('${esc(bgImage)}')` : '',
+    ].filter(Boolean).join(';');
+    this._nightNow = this._isNight();
+    root.innerHTML = `<style>${STYLE}</style><ha-card class="orbit ${dark ? 'dark' : ''} ${this.constructor.fixedTab ? 'single' : ''} bg-${esc(bg)}" ${cardStyle ? `style="${cardStyle}"` : ''}>
+      <div class="zoom" style="zoom:${zoom}">
       ${this._header()}
       ${this._stale ? `<div class="banner">${esc(this.t('stale'))}</div>` : ''}
-      <main>${body}</main>${this._sheet()}
+      <main ${area ? `style="--o-green:${area};--o-green-soft:color-mix(in srgb, ${area} 16%, var(--o-surface))"` : ''}>${body}</main></div>${this._sheet()}
+      ${this._nightNow ? this._nightScreen() : ''}
       ${this._ui.toast ? `<div class="toast ${this._ui.toast.bad ? 'bad' : ''}">${esc(this._ui.toast.text)}</div>` : ''}
     </ha-card>`;
     root.querySelectorAll('input[id]').forEach((el) => {
@@ -1052,8 +1217,11 @@ class OrbitFamilyCard extends HTMLElement {
   _onTick() {
     const root = this.shadowRoot;
     if (!root) return;
-    const clock = root.querySelector('[data-clock]');
-    if (clock) clock.textContent = new Date().toLocaleTimeString(this._locale(), { hour: '2-digit', minute: '2-digit' });
+    if (this._config && this._config.night_mode && this._isNight() !== !!this._nightNow) this._render();
+    const time = new Date().toLocaleTimeString(this._locale(), { hour: '2-digit', minute: '2-digit' });
+    root.querySelectorAll('[data-clock]').forEach((clock) => {
+      clock.textContent = time;
+    });
     root.querySelectorAll('[data-ends]').forEach((el) => {
       const ends = Date.parse(el.dataset.ends);
       if (ends <= Date.now()) {
@@ -1181,6 +1349,7 @@ class OrbitFamilyCard extends HTMLElement {
       case 'close':
         this._ui.sheet = null;
         this._ui.servings = null;
+        this._ui.cook = null;
         this._render();
         break;
       case 'open-task':
@@ -1292,8 +1461,46 @@ class OrbitFamilyCard extends HTMLElement {
         this._render();
         break;
       case 'open-recipe':
+        if (this._ui.cook && this._ui.cook.recipe !== d.id) this._ui.cook = null;
         this._ui.sheet = { kind: 'recipe', recipe: d.id };
-        this._ui.servings = null;
+        // Aus Tätigkeit oder Essensplan: gleich in der eingekauften bzw. geplanten Menge.
+        this._ui.servings = Number(d.servings) > 0 ? Number(d.servings) : null;
+        this._render();
+        break;
+      case 'ing':
+      case 'step': {
+        const c = this._cook(this._ui.sheet.recipe);
+        const set = act === 'ing' ? c.ings : c.steps;
+        const i = Number(d.i);
+        if (set.has(i)) set.delete(i);
+        else set.add(i);
+        this._render();
+        break;
+      }
+      case 'next-step': {
+        const c = this._cook(this._ui.sheet.recipe);
+        const n = Number(d.n);
+        for (let i = 0; i < n; i++) {
+          if (!c.steps.has(i)) {
+            c.steps.add(i);
+            break;
+          }
+        }
+        this._render();
+        break;
+      }
+      case 'cook-reset':
+        this._ui.cook = null;
+        this._render();
+        break;
+      case 'timer-for': {
+        const ids = this._ui.timerFor;
+        this._ui.timerFor = d.id ? (ids.includes(d.id) ? ids.filter((x) => x !== d.id) : [...ids, d.id]) : [];
+        this._render();
+        break;
+      }
+      case 'wake':
+        this._wokeUntil = Date.now() + 2 * 60 * 1000;
         this._render();
         break;
       case 'servings': {
@@ -1319,7 +1526,7 @@ class OrbitFamilyCard extends HTMLElement {
         this._ui.sheet = null;
         this._ui.tab = 'timer';
         this._render();
-        await this._act('start_timer', { seconds: Number(d.min) * 60, label, emoji }, `⏲️ ${d.min} ${this.t('min')}`);
+        await this._act('start_timer', { seconds: Number(d.min) * 60, label, emoji, notify: this._ui.timerFor }, `⏲️ ${d.min} ${this.t('min')}`);
         this._ui.inputs['in-timer-label'] = '';
         this._ui.timerEmoji = null;
         break;
@@ -1363,7 +1570,7 @@ class OrbitFamilyCard extends HTMLElement {
       const min = Number(form.querySelector('input').value);
       if (!(min > 0)) return;
       this._ui.inputs['in-timer-min'] = '';
-      await this._act('start_timer', { seconds: Math.round(min * 60), label: this._ui.inputs['in-timer-label'] || '', emoji: this._ui.timerEmoji || '⏲️' }, `⏲️ ${min} ${this.t('min')}`);
+      await this._act('start_timer', { seconds: Math.round(min * 60), label: this._ui.inputs['in-timer-label'] || '', emoji: this._ui.timerEmoji || '⏲️', notify: this._ui.timerFor }, `⏲️ ${min} ${this.t('min')}`);
     } else if (kind === 'edit-item') {
       const name = form.querySelector('#in-edit-name').value.trim();
       const quantity = form.querySelector('#in-edit-qty').value.trim();
@@ -1497,6 +1704,45 @@ p { margin: 0; }
 .pill.solid { background: var(--o-green); color: var(--o-bg); }
 .pill.ghost { background: transparent; color: var(--o-muted); }
 .pill.danger { background: var(--o-red-soft); color: var(--o-red); }
+.pill.stop { background: var(--o-red); color: #fff; min-width: 96px; justify-content: center; font-weight: 800; }
+.timer.is-done .pill.stop { background: var(--o-ink); color: var(--o-bg); }
+.pill.big { min-height: 56px; font-size: 1.15rem; padding: 12px 22px; width: 100%; justify-content: center; }
+.zoom { display: block; }
+.orbit.bg-transparent { background: transparent; }
+.orbit.bg-image { background-size: cover; background-position: center; }
+.orbit.bg-image .panel:not(.flat), .orbit.bg-image .tab { background: color-mix(in srgb, var(--o-surface) 86%, transparent); backdrop-filter: blur(8px); }
+.hints { display: flex; gap: 8px; flex-wrap: wrap; }
+.hint { background: var(--o-surface); box-shadow: var(--o-shadow); border-radius: 999px; padding: 8px 14px; font-weight: 700; cursor: default; }
+.hint[data-act] { cursor: pointer; }
+.hint.hot { background: var(--o-amber-soft); color: var(--o-amber); }
+.hint.warn { background: var(--o-red-soft); color: var(--o-red); }
+.hint b { font-variant-numeric: tabular-nums; }
+.status-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 10px; }
+.st { display: grid; justify-items: center; gap: 2px; text-align: center; }
+.st-av { position: relative; }
+.st-av i { position: absolute; right: -8px; bottom: -4px; font-style: normal; font-size: 1.05rem; }
+.st-name { font-weight: 800; }
+.post { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; padding: 6px 4px; }
+.post-text { font-weight: 600; }
+.mood { font-size: 1.2rem; }
+.meal { display: grid; grid-template-columns: 64px 1fr auto; gap: 12px; align-items: center; padding: 6px; border-radius: 16px; }
+.meal.clickable { cursor: pointer; }
+.meal.clickable:hover { background: var(--o-bg); }
+.meal-img { width: 64px; height: 48px; border-radius: 12px; background: var(--o-green-soft) center / cover no-repeat; display: grid; place-items: center; font-size: 1.4rem; }
+.meal-name { font-weight: 800; font-size: 1.05rem; }
+.ingredients li.tick { cursor: pointer; align-items: center; padding: 4px 2px; border-radius: 10px; }
+.ingredients li.tick .box { width: 24px; height: 24px; border-radius: 8px; font-size: 0.8rem; flex: none; }
+.ingredients li.is-done span:last-child { text-decoration: line-through; color: var(--o-muted); }
+.steps li.step { cursor: pointer; padding: 6px 8px; border-radius: 12px; }
+.steps li.step.current { background: var(--o-green-soft); font-weight: 700; font-size: 1.08rem; }
+.steps li.step.is-done { text-decoration: line-through; color: var(--o-muted); }
+.ok-text { color: var(--o-green); font-weight: 800; }
+.night { position: fixed; inset: 0; z-index: 20; background: #050807; color: #9fb0a6; display: grid; place-content: center;
+  justify-items: center; gap: 10px; cursor: pointer; text-align: center; padding: 24px; }
+.night-clock { font-size: clamp(4rem, 16vw, 11rem); font-weight: 800; color: #c9d6cf; font-variant-numeric: tabular-nums; line-height: 1; }
+.night-date { font-size: 1.4rem; font-weight: 700; text-transform: capitalize; }
+.night-line { font-size: 1.2rem; font-weight: 700; }
+.night-hint { margin-top: 18px; font-size: 0.9rem; opacity: 0.6; }
 .sep { width: 12px; }
 .link { border: 0; background: none; color: var(--o-green); font-weight: 800; text-align: left; padding: 6px 8px; }
 .add { display: flex; gap: 8px; }
@@ -1620,19 +1866,37 @@ p { margin: 0; }
 // ------------------------------------------------------------------- grafischer Editor
 
 const TAB_LABELS = {
-  de: { today: 'Heute', tasks: 'Aufgaben', calendar: 'Kalender', shopping: 'Einkauf', recipes: 'Rezepte', timer: 'Timer', home: 'Zuhause' },
-  en: { today: 'Today', tasks: 'Tasks', calendar: 'Calendar', shopping: 'Shopping', recipes: 'Recipes', timer: 'Timer', home: 'Home' },
+  de: { today: 'Heute', tasks: 'Aufgaben', calendar: 'Kalender', shopping: 'Einkauf', recipes: 'Rezepte', meals: 'Essensplan', timer: 'Timer', home: 'Zuhause' },
+  en: { today: 'Today', tasks: 'Tasks', calendar: 'Calendar', shopping: 'Shopping', recipes: 'Recipes', meals: 'Meal plan', timer: 'Timer', home: 'Home' },
 };
 const EDITOR_LABELS = {
   de: {
     entry_id: 'Orbit-Gruppe (nur bei mehreren)', tabs: 'Reiter (Reihenfolge per Ziehen)', start_tab: 'Startet mit',
     today: 'Bereiche auf „Heute“', show_header: 'Kopf mit Familienname, Datum und Uhr', show_clock: 'Uhr anzeigen',
     title: 'Titel statt Familienname', accent: 'Farbe', weather: 'Wetter oben', home: 'Geräte im Reiter „Zuhause“',
+    theme: 'Hell oder dunkel', area_colors: 'Bereichsfarben wie in der App', font_scale: 'Schriftgröße',
+    background: 'Hintergrund', background_image: 'Bild-Adresse (bei „Eigenes Bild“)', night_mode: 'Nachtmodus (gedimmt, Uhr groß)',
+    night_start: 'Nacht ab (Uhr)', night_end: 'Nacht bis (Uhr)',
   },
   en: {
     entry_id: 'Orbit group (only with several)', tabs: 'Tabs (drag to reorder)', start_tab: 'Start with',
     today: 'Sections on “Today”', show_header: 'Header with family name, date and clock', show_clock: 'Show clock',
     title: 'Title instead of family name', accent: 'Color', weather: 'Weather in the header', home: 'Devices on the “Home” tab',
+    theme: 'Light or dark', area_colors: 'Area colors like in the app', font_scale: 'Text size',
+    background: 'Background', background_image: 'Image address (for “Own image”)', night_mode: 'Night mode (dimmed, big clock)',
+    night_start: 'Night from (hour)', night_end: 'Night until (hour)',
+  },
+};
+const CHOICES = {
+  de: {
+    theme: [{ value: 'auto', label: 'Wie Home Assistant' }, { value: 'light', label: 'Immer hell' }, { value: 'dark', label: 'Immer dunkel' }],
+    font_scale: [{ value: 'normal', label: 'Normal' }, { value: 'large', label: 'Groß' }, { value: 'xlarge', label: 'Sehr groß' }],
+    background: [{ value: 'default', label: 'Orbit (hell/dunkel)' }, { value: 'transparent', label: 'Durchsichtig' }, { value: 'image', label: 'Eigenes Bild' }],
+  },
+  en: {
+    theme: [{ value: 'auto', label: 'Like Home Assistant' }, { value: 'light', label: 'Always light' }, { value: 'dark', label: 'Always dark' }],
+    font_scale: [{ value: 'normal', label: 'Normal' }, { value: 'large', label: 'Large' }, { value: 'xlarge', label: 'Extra large' }],
+    background: [{ value: 'default', label: 'Orbit (light/dark)' }, { value: 'transparent', label: 'Transparent' }, { value: 'image', label: 'Own image' }],
   },
 };
 const editorLang = (hass) => (String((hass && (hass.locale?.language || hass.language)) || 'en').startsWith('de') ? 'de' : 'en');
@@ -1671,6 +1935,14 @@ class OrbitFamilyCardEditor extends HTMLElement {
       { name: 'title', selector: { text: {} } },
       { name: 'accent', selector: { color_rgb: {} } },
       { name: 'weather', selector: { entity: { domain: 'weather' } } },
+      { name: 'area_colors', selector: { boolean: {} } },
+      { name: 'theme', selector: { select: { mode: 'dropdown', options: CHOICES[lang].theme } } },
+      { name: 'font_scale', selector: { select: { mode: 'dropdown', options: CHOICES[lang].font_scale } } },
+      { name: 'background', selector: { select: { mode: 'dropdown', options: CHOICES[lang].background } } },
+      { name: 'background_image', selector: { text: {} } },
+      { name: 'night_mode', selector: { boolean: {} } },
+      { name: 'night_start', selector: { number: { min: 0, max: 23, mode: 'box' } } },
+      { name: 'night_end', selector: { number: { min: 0, max: 23, mode: 'box' } } },
     );
     if (!single || single === 'home') schema.push({ name: 'home', selector: { entity: { multiple: true } } });
     return schema;
@@ -1690,7 +1962,10 @@ class OrbitFamilyCardEditor extends HTMLElement {
       });
       this.appendChild(this._form);
     }
-    const data = { show_header: !this.single, show_clock: true, ...this._config };
+    const data = {
+      show_header: !this.single, show_clock: true, area_colors: true, theme: 'auto', font_scale: 'normal', background: 'default',
+      night_mode: false, night_start: 22, night_end: 6, ...this._config,
+    };
     if (!data.tabs && !this.single) data.tabs = TABS.map(([k]) => k);
     if (!data.today) data.today = [...TODAY_PANELS];
     this._form.hass = this._hass;
@@ -1704,9 +1979,10 @@ class OrbitFamilyCardEditor extends HTMLElement {
 const SINGLE_CARDS = [
   ['orbit-today-card', 'today', 'Orbit · Today', 'Events, to do today, done, shopping, points'],
   ['orbit-tasks-card', 'tasks', 'Orbit · Tasks', 'Tasks filtered by person and day, with “Who did it?”'],
-  ['orbit-calendar-card', 'calendar', 'Orbit · Calendar', 'Month and week, add and change events'],
+  ['orbit-calendar-card', 'calendar', 'Orbit · Calendar', 'Month, week and day, add and change events'],
   ['orbit-shopping-card', 'shopping', 'Orbit · Shopping', 'Shopping lists with amounts'],
   ['orbit-recipes-card', 'recipes', 'Orbit · Recipes', 'Recipes with servings and ingredients to the list'],
+  ['orbit-meals-card', 'meals', 'Orbit · Meal plan', 'What’s for dinner – the next two weeks, recipes one tap away'],
   ['orbit-timer-card', 'timer', 'Orbit · Timer', 'Kitchen timers for the family'],
 ];
 

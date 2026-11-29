@@ -76,3 +76,32 @@ refresh:
       selector:
         config_entry:
           integration: orbit
+start_timer:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: orbit
+    minutes:
+      required: true
+      example: 10
+      selector:
+        number:
+          min: 0.5
+          max: 1440
+          step: 0.5
+          mode: box
+          unit_of_measurement: min
+    label:
+      example: Nudeln
+      selector:
+        text:
+    emoji:
+      example: "🍝"
+      selector:
+        text:
+    notify:
+      example: Mia
+      selector:
+        text:
+          multiple: true

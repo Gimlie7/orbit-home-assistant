@@ -31,6 +31,7 @@ from .const import (
     SERVICE_ADD_TASK,
     SERVICE_COMPLETE_TASK,
     SERVICE_REFRESH,
+    SERVICE_START_TIMER,
 )
 from .coordinator import OrbitConfigEntry, OrbitCoordinator
 
@@ -69,6 +70,15 @@ ADD_EVENT_SCHEMA = vol.Schema(
     }
 )
 REFRESH_SCHEMA = vol.Schema({vol.Optional(ATTR_ENTRY): cv.string})
+START_TIMER_SCHEMA = vol.Schema(
+    {
+        vol.Optional(ATTR_ENTRY): cv.string,
+        vol.Required("minutes"): vol.All(vol.Coerce(float), vol.Range(min=0.1, max=1440)),
+        vol.Optional("label"): cv.string,
+        vol.Optional("emoji"): cv.string,
+        vol.Optional("notify"): vol.All(cv.ensure_list, [cv.string]),
+    }
+)
 
 
 CARD_URL = "/orbit_static/orbit-family-card.js"
@@ -156,6 +166,28 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     async def refresh(call: ServiceCall) -> None:
         await coordinator_for(call).refresh_now()
 
+    async def start_timer(call: ServiceCall) -> dict[str, Any]:
+        """Küchen-Timer — auch für Sprachbefehle („Starte Nudel-Timer 10 Minuten“, siehe Blueprint)."""
+        coordinator = coordinator_for(call)
+        label = (call.data.get("label") or "").strip()
+        # Wörter wie „Nudel-Timer“ oder „den Nudeltimer“ aus dem Sprachbefehl aufräumen.
+        for cut in ("-timer", " timer", "timer"):
+            if label.lower().endswith(cut):
+                label = label[: -len(cut)].strip()
+        for lead in ("den ", "einen ", "the ", "a "):
+            if label.lower().startswith(lead):
+                label = label[len(lead):].strip()
+        label = label[:1].upper() + label[1:]
+        notify = [m for m in (member(coordinator, n) for n in call.data.get("notify") or []) if m]
+        try:
+            result = await coordinator.client.start_timer(
+                round(float(call.data["minutes"]) * 60), label, call.data.get("emoji") or "⏲️", notify
+            )
+        except OrbitError as err:
+            raise HomeAssistantError(str(err)) from err
+        await coordinator.refresh_now()
+        return {"id": result.get("id"), "ends_at": result.get("endsAt")}
+
     hass.services.async_register(
         DOMAIN, SERVICE_ADD_TASK, add_task, schema=ADD_TASK_SCHEMA, supports_response=SupportsResponse.OPTIONAL
     )
@@ -170,6 +202,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         DOMAIN, SERVICE_ADD_EVENT, add_event, schema=ADD_EVENT_SCHEMA, supports_response=SupportsResponse.OPTIONAL
     )
     hass.services.async_register(DOMAIN, SERVICE_REFRESH, refresh, schema=REFRESH_SCHEMA)
+    hass.services.async_register(
+        DOMAIN, SERVICE_START_TIMER, start_timer, schema=START_TIMER_SCHEMA, supports_response=SupportsResponse.OPTIONAL
+    )
     return True
 
 

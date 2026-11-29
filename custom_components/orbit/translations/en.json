@@ -163,6 +163,32 @@
           "description": "Only needed with several Orbit groups."
         }
       }
+    },
+    "start_timer": {
+      "name": "Start timer",
+      "description": "Starts a kitchen timer in Orbit – like in the app, with a notification when it ends.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Group",
+          "description": "Only needed with several Orbit groups."
+        },
+        "minutes": {
+          "name": "Minutes",
+          "description": "How long."
+        },
+        "label": {
+          "name": "What for",
+          "description": "E.g. pasta, eggs, pizza."
+        },
+        "emoji": {
+          "name": "Emoji",
+          "description": "Symbol shown with the timer."
+        },
+        "notify": {
+          "name": "Notify",
+          "description": "Names of the people who get the notification (empty: everyone)."
+        }
+      }
     }
   },
   "options": {

@@ -26,6 +26,15 @@ Open the **Family** dashboard → top right **✎ (Edit dashboard)**.
 | **Color** | The accent color (default: Orbit green). |
 | **Weather in the header** | A weather entity for temperature and conditions in the header. |
 | **Devices on the “Home” tab** | Empty: heating, blinds and temperatures are found automatically. If you pick devices, exactly these appear in this order – also lights, switches, scenes etc. |
+| **Area colors like in the app** | On (default): every tab has its color from the app – calendar blue, shopping orange, recipes red … Off: everything in the one color above. |
+| **Light or dark** | Like Home Assistant, always light or always dark – e.g. a dark kitchen tablet while the rest stays light. |
+| **Text size** | Normal, large or extra large – for reading from across the kitchen. |
+| **Background** | Orbit (light/dark), transparent (your Home Assistant theme shows through) or your own image (enter its address, e.g. `/local/kitchen.jpg`). |
+| **Night mode** | Between “Night from” and “Night until” (default 22–6) the screen turns dark with a big clock, running timers, the next event and the bins for tomorrow. A tap wakes it for two minutes. |
+
+<img src="images/dark.webp" width="800" alt="Always dark with larger text">
+
+<img src="images/night.webp" width="800" alt="Night mode">
 
 **Save** – done. The dashboard stays “alive”: new lists, people and recipes appear by themselves.
 
@@ -74,6 +83,7 @@ In **any** dashboard: edit → **+ Add card → By card → “Orbit”**:
 | **Orbit · Calendar** | Month, week and day, add and change events |
 | **Orbit · Shopping** | Shopping lists with amounts |
 | **Orbit · Recipes** | Recipes with servings and ingredients to the list |
+| **Orbit · Meal plan** | The next two weeks, recipes one tap away |
 | **Orbit · Timer** | Kitchen timers |
 
 Single cards have no header and no tabs by default; each can be adjusted as above – for example a different color
@@ -83,14 +93,22 @@ per card.
 
 ```yaml
 type: custom:orbit-family-card
-tabs: [today, tasks, calendar, shopping, recipes, timer, home]   # tabs and their order
+tabs: [today, tasks, calendar, shopping, recipes, meals, timer, home]   # tabs and their order
 start_tab: today
-today: [events, tasks, done, shopping, timers, points, waste]     # sections on "Today"
+today: [hints, events, tasks, done, shopping, meals, status, timers, points, waste]   # sections on "Today"
 show_header: true
 show_clock: true
 title: Kitchen
 accent: '#236b4e'
 weather: weather.forecast_home
+area_colors: true      # colors per area like in the app
+theme: auto            # auto | light | dark
+font_scale: normal     # normal | large | xlarge
+background: default    # default | transparent | image
+background_image: /local/kitchen.jpg
+night_mode: true
+night_start: 22
+night_end: 6
 home:
   - sensor.living_room_temperature
   - climate.living_room
@@ -102,7 +120,7 @@ entry_id: …            # only with several Orbit groups
 ```
 
 Single cards: `custom:orbit-today-card`, `custom:orbit-tasks-card`, `custom:orbit-calendar-card`,
-`custom:orbit-shopping-card`, `custom:orbit-recipes-card`, `custom:orbit-timer-card`.
+`custom:orbit-shopping-card`, `custom:orbit-recipes-card`, `custom:orbit-meals-card`, `custom:orbit-timer-card`.
 Example dashboards: [docs/examples](examples).
 
 Next: [4 · Entities and automations](4-automations.md)

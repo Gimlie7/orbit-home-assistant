@@ -11,6 +11,8 @@
 * **Own user for the tablet:** Settings → People → add user (e.g. “Kitchen”, without admin rights). The family
   dashboard is visible to everyone.
 * **Sound:** tap anywhere on the page once so the timer chime can play (browsers only allow sound after a touch).
+* **At night:** switch on the **night mode** in the dashboard settings – dark screen, big clock, timers, next event
+  and bins for tomorrow. Or let Fully Kiosk turn the screen off.
 
 ## How often Home Assistant checks
 

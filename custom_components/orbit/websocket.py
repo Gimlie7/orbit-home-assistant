@@ -132,7 +132,8 @@ async def ws_action(hass: HomeAssistant, connection: websocket_api.ActiveConnect
         elif action == "delete_item":
             result = await client.delete_item(d["list_id"], d["item_id"])
         elif action == "start_timer":
-            result = await client.start_timer(int(d["seconds"]), d.get("label") or "", d.get("emoji") or "⏲️")
+            notify = [str(x) for x in d.get("notify") or [] if x]
+            result = await client.start_timer(int(d["seconds"]), d.get("label") or "", d.get("emoji") or "⏲️", notify)
         elif action == "extend_timer":
             result = await client.extend_timer(d["timer_id"], int(d.get("seconds") or 60))
         elif action == "delete_timer":

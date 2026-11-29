@@ -1,0 +1,94 @@
+blueprint:
+  name: Orbit – kitchen timer by voice
+  description: >-
+    Say to Assist “Start pasta timer for 10 minutes” or „Starte Nudel-Timer für 10 Minuten“ – starts an Orbit
+    kitchen timer (with the usual notification on the phones when it ends). Shopping list items work without this
+    blueprint: “Add milk to the shopping list” / „Füge Milch zur Einkaufsliste hinzu“.
+  domain: automation
+  source_url: https://github.com/Gimlie7/orbit-home-assistant/blob/main/blueprints/automation/orbit/voice_timer.yaml
+  input:
+    notify:
+      name: Notify (optional)
+      description: Names of the people who get the notification when the timer ends. Empty – everyone.
+      default: []
+      selector:
+        text:
+          multiple: true
+triggers:
+  - trigger: conversation
+    command:
+      # Deutsch
+      - "Starte [den|einen] {label} Timer [für|mit|auf] {minutes} Minute[n]"
+      - "Starte [den|einen] {label} [für|mit|auf] {minutes} Minute[n]"
+      - "Stell[e] [den|einen] {label} Timer auf {minutes} Minute[n]"
+      - "Starte [einen] Timer [für|mit|auf] {minutes} Minute[n] für {label}"
+      - "{label} Timer {minutes} Minute[n]"
+      # English
+      - "Start [a|the] {label} timer [for] {minutes} minute[s]"
+      - "Set [a|the] {label} timer [for] {minutes} minute[s]"
+      - "{label} timer [for] {minutes} minute[s]"
+variables:
+  notify: !input notify
+  words:
+    ein: 1
+    eine: 1
+    einen: 1
+    eins: 1
+    zwei: 2
+    drei: 3
+    vier: 4
+    fünf: 5
+    sechs: 6
+    sieben: 7
+    acht: 8
+    neun: 9
+    zehn: 10
+    elf: 11
+    zwölf: 12
+    fünfzehn: 15
+    zwanzig: 20
+    fünfundzwanzig: 25
+    dreißig: 30
+    vierzig: 40
+    fünfundvierzig: 45
+    sechzig: 60
+    one: 1
+    two: 2
+    three: 3
+    four: 4
+    five: 5
+    six: 6
+    seven: 7
+    eight: 8
+    nine: 9
+    ten: 10
+    twelve: 12
+    fifteen: 15
+    twenty: 20
+    thirty: 30
+    forty: 40
+    sixty: 60
+  # Assist kann auch den allgemeinsten Satz nehmen („{label} timer {minutes} minute“) — dann stehen „Set a tea“
+  # bzw. „for 1“ in den Platzhaltern. Füllwörter vorne fallen deshalb weg, und es zählt das letzte Wort.
+  spoken: >-
+    {{ (trigger.slots.minutes | lower | replace(',', '.') | trim).split(' ') | last }}
+  minutes: "{{ words[spoken] if spoken in words else (spoken | float(0)) }}"
+  name: >-
+    {{ trigger.slots.label | trim
+       | regex_replace('(?i)^(bitte |please )?(starte|start|stelle|stell|set|mach|make)( mir| me)? ', '')
+       | regex_replace('(?i)^(den|einen|eine|ein|the|a|an) ', '')
+       | regex_replace('(?i)[- ]?timer$', '') | trim | capitalize }}
+  german: >-
+    {{ (trigger.sentence | lower) is search('(starte|stell|für|minuten|\bauf\b|\bmit\b|\bden\b|\beinen\b)') }}
+conditions:
+  - condition: template
+    value_template: "{{ minutes | float(0) > 0 }}"
+actions:
+  - action: orbit.start_timer
+    data:
+      label: "{{ name }}"
+      minutes: "{{ minutes }}"
+      notify: "{{ notify }}"
+  - set_conversation_response: >-
+      {% set n = minutes | float(0) %}{% set m = n | int if n == n | int else n %}{% if german %}{{ name }}-Timer läuft: {{ m }} {{ 'Minute' if n == 1 else 'Minuten' }}.{% else %}{{ name }} timer running: {{ m }} {{ 'minute' if n == 1 else 'minutes' }}.{% endif %}
+mode: parallel

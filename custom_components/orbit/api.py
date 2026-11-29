@@ -106,8 +106,14 @@ class OrbitClient:
     async def toggle_subtask(self, task_id: str, subtask_id: str, done: bool) -> dict[str, Any]:
         return await self._request("POST", f"/v1/tasks/{task_id}/subtasks/{subtask_id}", json={"done": done})
 
-    async def start_timer(self, seconds: int, label: str = "", emoji: str = "⏲️") -> dict[str, Any]:
-        return await self._request("POST", "/v1/timers", json={"seconds": seconds, "label": label, "emoji": emoji})
+    async def start_timer(
+        self, seconds: int, label: str = "", emoji: str = "⏲️", notify: list[str] | None = None
+    ) -> dict[str, Any]:
+        """Timer starten. [notify]: wer die Nachricht bekommt (Mitglieds-Kennungen; leer = alle)."""
+        body: dict[str, Any] = {"seconds": seconds, "label": label, "emoji": emoji}
+        if notify:
+            body["notify"] = notify
+        return await self._request("POST", "/v1/timers", json=body)
 
     async def extend_timer(self, timer_id: str, seconds: int = 60) -> dict[str, Any]:
         return await self._request("POST", f"/v1/timers/{timer_id}/extend", json={"seconds": seconds})

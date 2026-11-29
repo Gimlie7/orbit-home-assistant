@@ -10,14 +10,20 @@ settings – you create in the Orbit app; it shows up on the tablet within secon
 
 <img src="docs/images/today.webp" width="800" alt="Family dashboard: events, to do today, shopping and points">
 
-* **“Family” dashboard** – creates itself after setup and looks like the Orbit app: today, tasks filtered by person
-  and day with “Who did it?”, a calendar with month, week and day, shopping with amounts, recipes, timers and your
-  devices (heating, blinds, lights).
+* **“Family” dashboard** – creates itself after setup and looks like the Orbit app: today with a hint bar (bins,
+  birthdays, timers), who is where and the pinboard, tasks filtered by person and day with “Who did it?”, a calendar
+  with month, week and day, shopping with amounts, recipes with a cooking mode, the meal plan, timers and your devices
+  (heating, blinds, lights).
+* **Made for the kitchen tablet** – area colors like in the app, light or dark, larger text, your own background
+  and a night mode with a big clock.
 * **For the whole family** – not tied to one person; points, repetitions and history work like in the app.
 * **Fully customizable** – tabs, order, sections, color and devices in the visual editor; single cards to arrange
   freely in any dashboard.
 * **Entities and actions** for automations: calendar, task lists, shopping lists, sensors (due today, done, next
-  event, bin collection, points, timers) plus `orbit.add_task`, `orbit.complete_task`, `orbit.add_event`.
+  event, bin collection, points, timers) plus `orbit.add_task`, `orbit.complete_task`, `orbit.add_event`,
+  `orbit.start_timer`.
+* **Voice with Assist** – “Add milk to Weekly shopping”, and with the included blueprint “Start pasta timer for
+  10 minutes”.
 * Home Assistant fetches the data itself – it does **not** have to be reachable from the internet. It checks for
   changes every 30 seconds, and less often at night and when nobody is home (adjustable).
 * English and German, following the language of Home Assistant.
