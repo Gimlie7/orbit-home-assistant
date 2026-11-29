@@ -201,7 +201,8 @@
           "night_start": "Nacht beginnt (Uhr)",
           "night_end": "Nacht endet (Uhr)",
           "away_slow": "Seltener nachsehen, wenn niemand zu Hause ist",
-          "slow_minutes": "Dann alle … Minuten"
+          "slow_minutes": "Dann alle … Minuten",
+          "voice": "Sprachbefehle für Assist („Was steht heute an?“, „Was muss Mia machen?“ …)"
         }
       }
     }

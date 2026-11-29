@@ -27,6 +27,10 @@ DEFAULT_NIGHT_END = 5
 DEFAULT_AWAY = True
 DEFAULT_SLOW_MINUTES = 5
 
+# Sprachbefehle für Assist (voice.py) — Standard an.
+CONF_VOICE = "voice"
+DEFAULT_VOICE = True
+
 # Tätigkeiten-Listen zeigen, was höchstens so viele Tage voraus fällig ist.
 TASK_LOOKAHEAD_DAYS = 7
 

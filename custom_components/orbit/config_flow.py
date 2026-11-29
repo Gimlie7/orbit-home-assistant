@@ -21,12 +21,14 @@ from .const import (
     CONF_NIGHT_START,
     CONF_SLOW_MINUTES,
     CONF_URL,
+    CONF_VOICE,
     DEFAULT_AWAY,
     DEFAULT_NIGHT,
     DEFAULT_NIGHT_END,
     DEFAULT_NIGHT_START,
     DEFAULT_SLOW_MINUTES,
     DEFAULT_URL,
+    DEFAULT_VOICE,
     DOMAIN,
 )
 
@@ -122,6 +124,7 @@ class OrbitOptionsFlow(OptionsFlow):
                 vol.Required(CONF_NIGHT_END, default=o.get(CONF_NIGHT_END, DEFAULT_NIGHT_END)): _hours(),
                 vol.Required(CONF_AWAY, default=o.get(CONF_AWAY, DEFAULT_AWAY)): bool,
                 vol.Required(CONF_SLOW_MINUTES, default=o.get(CONF_SLOW_MINUTES, DEFAULT_SLOW_MINUTES)): minutes,
+                vol.Required(CONF_VOICE, default=o.get(CONF_VOICE, DEFAULT_VOICE)): bool,
             }
         )
         return self.async_show_form(step_id="init", data_schema=schema)

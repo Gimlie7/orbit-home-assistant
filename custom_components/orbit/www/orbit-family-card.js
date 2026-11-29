@@ -28,7 +28,7 @@
  * `strategy: { type: custom:orbit }` (baut die Seite „Familie“ von selbst).
  */
 
-const VERSION = '1.5.0';
+const VERSION = '1.6.0';
 
 const DE = {
   today: 'Heute', tasks: 'Aufgaben', calendar: 'Kalender', shopping: 'Einkauf', recipes: 'Rezepte', timer: 'Timer',

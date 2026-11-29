@@ -201,7 +201,8 @@
           "night_start": "Night starts (hour)",
           "night_end": "Night ends (hour)",
           "away_slow": "Check less often when nobody is home",
-          "slow_minutes": "Then check every … minutes"
+          "slow_minutes": "Then check every … minutes",
+          "voice": "Voice commands for Assist (“What's on today?”, “What does Mia have to do?” …)"
         }
       }
     }

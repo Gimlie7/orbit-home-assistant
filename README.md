@@ -22,8 +22,8 @@ settings – you create in the Orbit app; it shows up on the tablet within secon
 * **Entities and actions** for automations: calendar, task lists, shopping lists, sensors (due today, done, next
   event, bin collection, points, timers) plus `orbit.add_task`, `orbit.complete_task`, `orbit.add_event`,
   `orbit.start_timer`.
-* **Voice with Assist** – “Add milk to Weekly shopping”, and with the included blueprint “Start pasta timer for
-  10 minutes”.
+* **Voice with Assist** – “What’s on today?”, “What does Mia have to do?”, “Start pasta timer for 10 minutes”,
+  “Take out the rubbish is done, that was Paul” – in English and German, local and fast even on a Raspberry Pi 4.
 * Home Assistant fetches the data itself – it does **not** have to be reachable from the internet. It checks for
   changes every 30 seconds, and less often at night and when nobody is home (adjustable).
 * English and German, following the language of Home Assistant.
@@ -43,6 +43,7 @@ settings – you create in the Orbit app; it shows up on the tablet within secon
 3. [Customizing and arranging](docs/3-customizing.md) – editor, order, moving cards, your own dashboards
 4. [Entities and automations](docs/4-automations.md) – all entities, actions and examples
 5. [Kitchen tablet, help and privacy](docs/5-tablet-and-help.md)
+6. [Voice with Assist](docs/6-voice.md) – what you can ask, speaker and setup on a Raspberry Pi
 
 ## Without HACS
 

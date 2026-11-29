@@ -70,4 +70,4 @@ one is shown.
 * If that person leaves the group or the key is revoked, it stops working within a minute.
 * Whoever can see the family dashboard sees the family’s data – place the tablet where that is fine.
 
-Back to the [overview](../README.md)
+Next: [6 · Voice](6-voice.md) · Back to the [overview](../README.md)

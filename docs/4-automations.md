@@ -36,21 +36,8 @@ Lists work with the standard Home Assistant actions: `todo.add_item`, `todo.upda
 
 ## Voice with Assist
 
-**Shopping lists work right away:** every Orbit list gets its name as a voice alias, the first shopping list also
-“Shopping list” / „Einkaufsliste“ (unless another list already has that name). Say for example
-“Add milk to Weekly shopping” or „Füge Milch zur Einkaufsliste hinzu“. You can change the aliases under
-Settings → Entities → the list → Voice assistants.
-
-**Kitchen timers by voice:** import the blueprint and create an automation from it:
-
-[![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FGimlie7%2Forbit-home-assistant%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Forbit%2Fvoice_timer.yaml)
-
-(or Settings → Automations & scenes → Blueprints → Import blueprint →
-`https://github.com/Gimlie7/orbit-home-assistant/blob/main/blueprints/automation/orbit/voice_timer.yaml`)
-
-Then say “Start pasta timer for 10 minutes”, “Set a tea timer for 3 minutes”, „Starte Nudel-Timer für zehn Minuten“
-or „Stell einen Eier-Timer auf sieben Minuten“. Assist answers “Pasta timer running: 10 minutes.” and the timer
-appears in Orbit and on the tablet. In the blueprint you can choose who gets the notification.
+See [6 · Voice](6-voice.md) – questions like “What’s on today?”, kitchen timers and ticking off tasks by voice,
+all local on a Raspberry Pi.
 
 ## Examples
 

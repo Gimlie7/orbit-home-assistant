@@ -6,6 +6,7 @@ Abhaken und Eintragen laufen über die Orbit-Schnittstelle genau wie in der App 
 
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 from typing import Any
 
@@ -32,8 +33,12 @@ from .const import (
     SERVICE_COMPLETE_TASK,
     SERVICE_REFRESH,
     SERVICE_START_TIMER,
+    CONF_VOICE,
+    DEFAULT_VOICE,
 )
 from .coordinator import OrbitConfigEntry, OrbitCoordinator
+
+_LOGGER = logging.getLogger(__name__)
 
 PLATFORMS = [Platform.CALENDAR, Platform.SENSOR, Platform.TODO]
 
@@ -215,14 +220,39 @@ async def async_setup_entry(hass: HomeAssistant, entry: OrbitConfigEntry) -> boo
     entry.runtime_data = coordinator
     coordinator.async_start_watching()
     entry.async_on_unload(coordinator.async_stop_watching)
+    _start_voice(hass, entry, coordinator)
     entry.async_on_unload(entry.add_update_listener(_options_changed))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 
 
 async def _options_changed(hass: HomeAssistant, entry: OrbitConfigEntry) -> None:
-    """Neuer Takt (Konfigurieren): gleich anwenden."""
-    await entry.runtime_data.async_request_refresh()
+    """Neue Einstellungen (Konfigurieren): Takt gleich anwenden, Sprachbefehle an- oder abmelden."""
+    await hass.config_entries.async_reload(entry.entry_id)
+
+
+def _start_voice(hass: HomeAssistant, entry: OrbitConfigEntry, coordinator: OrbitCoordinator) -> None:
+    """Sprachbefehle für Assist — nur für eine Orbit-Gruppe (sonst antworteten zwei auf denselben Satz)."""
+    if not entry.options.get(CONF_VOICE, DEFAULT_VOICE) or "conversation" not in hass.config.components:
+        return
+    owners: dict[str, Any] = hass.data.setdefault(DOMAIN, {}).setdefault("voice", {})
+    if owners and entry.entry_id not in owners:
+        return
+    from .voice import OrbitVoice
+
+    voice = OrbitVoice(hass, coordinator)
+    try:
+        voice.start()
+    except Exception:  # noqa: BLE001 — Sprache ist eine Zugabe; die Integration läuft auch ohne
+        _LOGGER.exception("Orbit: Sprachbefehle konnten nicht angemeldet werden")
+        return
+    owners[entry.entry_id] = voice
+
+    def stop() -> None:
+        voice.stop()
+        owners.pop(entry.entry_id, None)
+
+    entry.async_on_unload(stop)
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: OrbitConfigEntry) -> bool:
