@@ -17,7 +17,12 @@
  *   home_cards: []         # optional: beliebige eigene Karten für „Zuhause“
  *   tabs: [today, tasks, calendar, shopping, recipes, timer, home]   # welche Reiter, in welcher Reihenfolge
  *   start_tab: today
- *   today: [events, tasks, done, shopping, timers, points, waste]     # Bereiche auf „Heute“
+ *   today: [hints, daypart, people, events, tasks, …]   # Bereiche auf „Heute“
+ *   look: bubble           # bubble (Standard: Leiste unten, Fenster von unten, runde Kacheln) | classic
+ *   kids: [Mia, Emil]      # Kinder-Ansicht (große Kacheln) für diese Personen
+ *   daypart: true          # morgens „Guten Morgen“, abends „Für morgen“
+ *   screensaver: 5         # nach so vielen Minuten ohne Berührung: Fotos + Uhr (0 = aus)
+ *   screensaver_media: media-source://media_source/local/fotos   # Ordner aus „Medien“ in Home Assistant
  *   show_header: true      # Familienname, Datum, Uhr
  *   show_clock: true
  *   title: …               # statt des Familiennamens
@@ -28,7 +33,7 @@
  * `strategy: { type: custom:orbit }` (baut die Seite „Familie“ von selbst).
  */
 
-const VERSION = '1.6.0';
+const VERSION = '1.7.0';
 
 const DE = {
   today: 'Heute', tasks: 'Aufgaben', calendar: 'Kalender', shopping: 'Einkauf', recipes: 'Rezepte', timer: 'Timer',
@@ -63,6 +68,12 @@ const DE = {
   next_step: 'Schritt erledigt', all_steps_done: 'Alle Schritte erledigt 🎉', reset_cook: 'Von vorn',
   steps_done: 'Schritte', overdue_n: 'überfällig', birthday_today: 'hat heute Geburtstag', birthday_tomorrow: 'hat morgen Geburtstag',
   waste_today: 'heute raus', waste_tomorrow: 'morgen raus', night_tap: 'Antippen zum Aufwecken', next_event: 'Als Nächstes',
+  people_h: 'Wer macht was?', good_morning: 'Guten Morgen', for_tomorrow: 'Für morgen', back: 'Zurück',
+  set_status: 'Wo bist du?', st_clear: 'Nichts', queued: 'Gemerkt — wird nachgeschickt, sobald Orbit erreichbar ist',
+  pending_n: 'Änderungen warten auf Orbit', as_of: 'Stand', great: 'Super gemacht!', by_phone: 'laut Handy',
+  nothing_tomorrow: 'Morgen steht noch nichts an.', open_today: 'heute offen', today_left: 'Heute noch',
+  tomorrow_tasks: 'Morgen dran', done_by_me: 'Heute geschafft', my_events: 'Termine', meal_tomorrow: 'Morgen gibt es',
+  all_mine_done: 'Alles geschafft 🎉', first_today: 'Heute zuerst', tasks_n: 'Aufgaben',
 };
 const EN = {
   today: 'Today', tasks: 'Tasks', calendar: 'Calendar', shopping: 'Shopping', recipes: 'Recipes', timer: 'Timer',
@@ -95,6 +106,12 @@ const EN = {
   next_step: 'Step done', all_steps_done: 'All steps done 🎉', reset_cook: 'Start over',
   steps_done: 'steps', overdue_n: 'overdue', birthday_today: 'has a birthday today', birthday_tomorrow: 'has a birthday tomorrow',
   waste_today: 'goes out today', waste_tomorrow: 'goes out tomorrow', night_tap: 'Tap to wake', next_event: 'Next up',
+  people_h: 'Who does what?', good_morning: 'Good morning', for_tomorrow: 'For tomorrow', back: 'Back',
+  set_status: 'Where are you?', st_clear: 'None', queued: 'Saved — will be sent once Orbit can be reached',
+  pending_n: 'changes waiting for Orbit', as_of: 'as of', great: 'Well done!', by_phone: 'by phone',
+  nothing_tomorrow: 'Nothing planned for tomorrow yet.', open_today: 'open today', today_left: 'Still today',
+  tomorrow_tasks: 'Tomorrow', done_by_me: 'Done today', my_events: 'Events', meal_tomorrow: 'Tomorrow’s meal',
+  all_mine_done: 'All done 🎉', first_today: 'First today', tasks_n: 'tasks',
 };
 
 const PALETTE = ['#2e7d32', '#1565c0', '#c2185b', '#ef6c00', '#6a1b9a', '#00838f', '#5d4037', '#ad1457'];
@@ -128,14 +145,14 @@ const listEmoji = (l) => {
 };
 const FONT_ZOOM = { normal: 1, large: 1.15, xlarge: 1.3 };
 
-const TODAY_PANELS = ['hints', 'events', 'tasks', 'done', 'shopping', 'meals', 'status', 'timers', 'points', 'waste'];
+const TODAY_PANELS = ['hints', 'daypart', 'people', 'events', 'tasks', 'done', 'shopping', 'meals', 'status', 'timers', 'points', 'waste'];
 const PANEL_LABELS = {
   de: {
-    hints: 'Hinweis-Leiste oben', events: 'Termine', tasks: 'Heute zu tun', done: 'Heute erledigt', shopping: 'Einkaufsliste',
+    hints: 'Hinweis-Leiste oben', daypart: 'Morgens/abends: Guten Morgen bzw. Für morgen', people: 'Wer macht was? (Personen antippen)', events: 'Termine', tasks: 'Heute zu tun', done: 'Heute erledigt', shopping: 'Einkaufsliste',
     meals: 'Heute gibt es (Essensplan)', status: 'Wer ist wo? und Pinnwand', timers: 'Timer', points: 'Punkte', waste: 'Müllabfuhr',
   },
   en: {
-    hints: 'Hint bar at the top', events: 'Events', tasks: 'To do today', done: 'Done today', shopping: 'Shopping list',
+    hints: 'Hint bar at the top', daypart: 'Mornings/evenings: good morning or for tomorrow', people: 'Who does what? (tap a person)', events: 'Events', tasks: 'To do today', done: 'Done today', shopping: 'Shopping list',
     meals: 'Today’s meal (meal plan)', status: 'Who is where? and pinboard', timers: 'Timers', points: 'Points', waste: 'Bin collection',
   },
 };
@@ -215,6 +232,11 @@ class OrbitFamilyCard extends HTMLElement {
     this._homeCards = null;
     if (!this.shadowRoot) this.attachShadow({ mode: 'open' });
     this._render();
+  }
+
+  /** Aussehen: „bubble“ (Standard seit 1.7) oder „classic“ (Reiter oben, Fenster in der Mitte). */
+  get _bubble() {
+    return this._config.look !== 'classic';
   }
 
   /** Bereichsfarben wie in der App (Standard an; aus: alles in der einen Farbe). */
@@ -309,6 +331,9 @@ class OrbitFamilyCard extends HTMLElement {
         this._state = ev.state;
       }
       this._stale = !!ev.error;
+      this._people = ev.people || {};
+      this._pending = ev.pending || 0;
+      this._updatedAt = ev.updated_at || null;
       this._render();
     }, msg);
     this._unsub.catch((err) => {
@@ -325,7 +350,8 @@ class OrbitFamilyCard extends HTMLElement {
       this._busy = true;
       const res = await this._hass.callWS(msg);
       this._busy = false;
-      if (okText) this._toast(okText);
+      if (res && res.queued) this._toast(this.t('queued'));
+      else if (okText) this._toast(okText);
       return res;
     } catch (err) {
       this._busy = false;
@@ -358,6 +384,25 @@ class OrbitFamilyCard extends HTMLElement {
 
   _member(id) {
     return this._members.find((m) => m.id === id);
+  }
+
+  /** „home“/„away“ laut Ortung in Home Assistant (Person zugeordnet unter Konfigurieren → Personen). */
+  _presence(id) {
+    const entity = this._people && this._people[id];
+    const st = entity && this._hass && this._hass.states[entity];
+    if (!st || st.state === 'unknown' || st.state === 'unavailable') return null;
+    return st.state === 'home' ? 'home' : 'away';
+  }
+
+  /** Status aus Orbit — sonst, was das Handy sagt. */
+  _statusOf(m) {
+    return m.status || this._presence(m.id);
+  }
+
+  _isKid(m) {
+    const kids = Array.isArray(this._config.kids) ? this._config.kids : [];
+    const first = (m.name || '').split(' ')[0].toLowerCase();
+    return kids.some((k) => String(k).trim().toLowerCase() === first || String(k).trim().toLowerCase() === (m.name || '').toLowerCase() || k === m.id);
   }
 
   _color(id) {
@@ -456,7 +501,7 @@ class OrbitFamilyCard extends HTMLElement {
 
   // ----------------------------------------------------------------- Bausteine
 
-  _taskRow(t, { showWho = true, compact = false } = {}) {
+  _taskRow(t, { showWho = true, compact = false, by = null } = {}) {
     const done = t.status === 'done';
     const group = this._taskGroup(t);
     const chips = [];
@@ -470,6 +515,7 @@ class OrbitFamilyCard extends HTMLElement {
     if (t.points && !done) chips.push(`<span class="chip pts">★ ${t.points}</span>`);
     if (t.recurring && !done) chips.push('<span class="chip">↻</span>');
     if (t.recipeId && !done) chips.push('<span class="chip now">🍳</span>');
+    if (t.pending) chips.push(`<span class="chip pts" title="${esc(this.t('pending_n'))}">⏳</span>`);
     const subs = t.subtasks || [];
     if (subs.length) chips.push(`<span class="chip">${subs.filter((s) => s.done).length}/${subs.length}</span>`);
     const who = showWho
@@ -478,7 +524,7 @@ class OrbitFamilyCard extends HTMLElement {
           : `<span class="all">${esc(this.t('everyone'))}</span>`)
       : '';
     return `<div class="task ${done ? 'is-done' : ''} ${compact ? 'compact' : ''}" data-act="open-task" data-id="${esc(t.id)}">
-      <button class="check ${done ? 'on' : ''}" data-act="${done ? 'reopen' : 'complete'}" data-id="${esc(t.id)}" aria-label="${esc(done ? this.t('reopen') : this.t('mark_done'))}">${done ? '✓' : ''}</button>
+      <button class="check ${done ? 'on' : ''}" data-act="${done ? 'reopen' : by ? 'complete-by' : 'complete'}" data-id="${esc(!done && by ? by : t.id)}" data-task="${esc(t.id)}" aria-label="${esc(done ? this.t('reopen') : this.t('mark_done'))}">${done ? '✓' : ''}</button>
       <div class="task-main"><div class="task-title">${esc(t.title)}</div><div class="chips">${chips.join('')}</div></div>
       <div class="task-who">${who}</div>
     </div>`;
@@ -513,8 +559,12 @@ class OrbitFamilyCard extends HTMLElement {
   _statusPanel() {
     const s = this._state;
     const icon = { home: '🏠', away: '🚶', late: '⏰' };
-    const people = this._members.map((m) => `<div class="st"><span class="st-av">${this._avatar(m.id, 36)}<i>${icon[m.status] || ''}</i></span>
-      <span class="st-name">${esc(m.name)}</span><span class="muted small">${esc(this.t(m.status ? `st_${m.status}` : 'st_none'))}</span></div>`).join('');
+    const people = this._members.map((m) => {
+      const st = this._statusOf(m);
+      const phone = !m.status && st ? ` · ${esc(this.t('by_phone'))}` : '';
+      return `<button class="st" data-act="person" data-id="${esc(m.id)}"><span class="st-av">${this._avatar(m.id, 36)}<i>${icon[st] || ''}</i></span>
+      <span class="st-name">${esc(m.name)}</span><span class="muted small">${esc(this.t(st ? `st_${st}` : 'st_none'))}${phone}</span></button>`;
+    }).join('');
     const wall = (s.wall || []).slice(0, 4).map((w) => `<div class="post">${w.authorId ? this._avatar(w.authorId, 26) : ''}
       <div><div class="post-text">${w.mood ? `<span class="mood">${esc(w.mood)}</span> ` : ''}${esc(w.text)}</div>
       <div class="muted small">${esc(w.authorName)} · ${esc(this._fmtTime(w.createdAt))}</div></div></div>`).join('');
@@ -553,7 +603,7 @@ class OrbitFamilyCard extends HTMLElement {
   _itemRow(list, i) {
     return `<div class="item ${i.checked ? 'is-done' : ''}" data-act="toggle-item" data-list="${esc(list.id)}" data-id="${esc(i.id)}" data-checked="${i.checked ? 1 : 0}">
       <span class="box ${i.checked ? 'on' : ''}">${i.checked ? '✓' : ''}</span>
-      <span class="item-name">${esc(i.name)}</span>
+      <span class="item-name">${esc(i.name)}${i.pending ? ' <span class="chip pts">⏳</span>' : ''}</span>
       ${i.quantity ? `<span class="qty">${esc(i.quantity)}</span>` : ''}
       <button class="icon-btn" data-act="edit-item" data-list="${esc(list.id)}" data-id="${esc(i.id)}" aria-label="${esc(this.t('edit'))}">✎</button>
     </div>`;
@@ -619,10 +669,182 @@ class OrbitFamilyCard extends HTMLElement {
         return `<section class="panel"><h3>🍽️ ${esc(this.t('meals_today'))}</h3>${today.map((m) => this._mealRow(m)).join('')}</section>`;
       },
       status: () => this._statusPanel(),
+      people: () => this._peopleStrip(),
+      daypart: () => this._daypart(),
       waste: () => (s.waste && s.waste.length ? `<section class="panel"><h3>${esc(this.t('waste'))}</h3>${s.waste.slice(0, 4).map((w) => `<div class="waste"><span>${esc(w.emoji)} ${esc(w.name)}</span><span class="chip ${w.next === addDays(this._today, 1) ? 'now' : ''}">${esc(this._relDay(w.next))}${w.assigneeName ? ` · ${esc(w.assigneeName)}` : ''}</span></div>`).join('')}</section>` : ''),
     };
-    const hints = this._todayPanels.includes('hints') ? panels.hints() : '';
-    return `${hints}<div class="grid three masonry">${this._todayPanels.filter((k) => k !== 'hints').map((k) => panels[k]()).join('')}</div>`;
+    const top = ['hints', 'people', 'daypart'];
+    const head = this._todayPanels.filter((k) => top.includes(k)).map((k) => panels[k]()).join('');
+    return `${head}<div class="grid three masonry">${this._todayPanels.filter((k) => !top.includes(k)).map((k) => panels[k]()).join('')}</div>`;
+  }
+
+  /** Leiste „Wer macht was?“: jede Person mit offenen Aufgaben heute — antippen öffnet ihre Ansicht. */
+  _peopleStrip() {
+    if (!this._members.length) return '';
+    const icon = { home: '🏠', away: '🚶', late: '⏰' };
+    const today = this._today;
+    return `<div class="people-strip" role="group" aria-label="${esc(this.t('people_h'))}">${this._members.map((m) => {
+      const mine = this._openTasks().filter((t) => t.assignees.includes(m.id) && t.dueDay && t.dueDay <= today);
+      const open = mine.filter((t) => t.dueDay === today).length;
+      const late = mine.length - open;
+      const st = this._statusOf(m);
+      return `<button class="person-chip" data-act="person" data-id="${esc(m.id)}">${this._avatar(m.id, 40)}
+        <span class="pc-name">${esc((m.name || '').split(' ')[0])}${st ? ` ${icon[st] || ''}` : ''}</span>
+        <span class="pc-counts"><span class="pc-count ${open ? '' : 'ok'}">${open ? `${open} ${esc(this.t('today').toLowerCase())}` : '✓'}</span>${late ? `<span class="pc-count bad" title="${esc(this.t('overdue'))}">⚠ ${late}</span>` : ''}</span></button>`;
+    }).join('')}</div>`;
+  }
+
+  /** Morgens (5–10 Uhr) der Tag auf einen Blick, abends (17–23 Uhr) schon der nächste. Sonst nichts. */
+  _daypart() {
+    if (this._config.daypart === false) return '';
+    const h = new Date().getHours();
+    const s = this._state;
+    const morning = h >= 5 && h < 10;
+    const evening = h >= 17 && h < 23;
+    if (!morning && !evening) return '';
+    const day = morning ? this._today : addDays(this._today, 1);
+    const events = this._eventsOn(day).sort((a, b) => (a.allDay ? 0 : 1) - (b.allDay ? 0 : 1) || a.start.localeCompare(b.start));
+    const tasks = this._openTasks().filter((t) => t.dueDay === day);
+    const waste = (s.waste || []).filter((w) => w.next === day);
+    const meals = (s.meals || []).filter((m) => m.day === day);
+    const w = this._config.weather && this._hass && this._hass.states[this._config.weather];
+    const lines = [];
+    if (morning && w) lines.push(`<div class="dp-line">🌤️ ${esc(w.attributes.temperature ?? '')}${esc(w.attributes.temperature_unit || '°')} · ${esc(this._hass.formatEntityState ? this._hass.formatEntityState(w) : w.state)}</div>`);
+    for (const e of events.slice(0, 5)) lines.push(`<div class="dp-line"><b>${esc(e.allDay ? this.t('all_day') : this._fmtTime(e.start))}</b> ${esc(e.title)}${(e.persons || []).map((p) => this._avatar(p, 20)).join('')}</div>`);
+    for (const b of waste) lines.push(`<div class="dp-line hot">${esc(b.emoji || '🗑️')} ${esc(b.name)} ${esc(this.t(morning ? 'waste_today' : 'waste_tomorrow'))}${b.assigneeName ? ` · ${esc(b.assigneeName)}` : ''}</div>`);
+    for (const m of meals.slice(0, 2)) lines.push(`<div class="dp-line" ${m.recipeId ? `data-act="open-recipe" data-id="${esc(m.recipeId)}" data-servings="${m.servings || ''}"` : ''}>🍽️ ${esc(m.name)}</div>`);
+    if (tasks.length) lines.push(`<div class="dp-line" data-act="tab" data-tab="tasks">✓ ${tasks.length} ${esc(this.t('tasks_n'))}: ${esc(tasks.slice(0, 3).map((t) => t.title).join(', '))}${tasks.length > 3 ? ' …' : ''}</div>`);
+    if (!lines.length && morning) return '';
+    return `<section class="panel daypart ${morning ? 'morning' : 'evening'}"><h3>${morning ? '☀️' : '🌙'} ${esc(this.t(morning ? 'good_morning' : 'for_tomorrow'))}
+      <span class="muted small">${esc(this._fmtDay(day, { weekday: 'long', day: 'numeric', month: 'long' }))}</span></h3>
+      ${lines.join('') || `<p class="muted">${esc(this.t('nothing_tomorrow'))}</p>`}</section>`;
+  }
+
+  /** Ansicht einer Person: ihr Tag, Status setzen, abhaken ohne „Wer war’s?“. Kinder: große Kacheln. */
+  _viewPerson(id) {
+    const m = this._member(id);
+    if (!m) return this._viewToday();
+    const kid = this._isKid(m);
+    const today = this._today;
+    const tomorrow = addDays(today, 1);
+    const mine = this._openTasks().filter((t) => t.assignees.includes(id) || (!kid && !t.assignees.length));
+    const dueToday = this._sortTasks(mine.filter((t) => t.dueDay === today));
+    const overdue = this._sortTasks(mine.filter((t) => t.dueDay && t.dueDay < today));
+    const now = [...dueToday, ...overdue];
+    const next = this._sortTasks(mine.filter((t) => t.dueDay === tomorrow));
+    const loose = kid ? [] : this._sortTasks(mine.filter((t) => !t.dueDay)).slice(0, 6);
+    const done = this._doneToday().filter((t) => (t.doneByNames || []).includes(m.name) || t.completedByName === m.name);
+    const events = this._eventsOn(today).filter((e) => !(e.persons || []).length || e.persons.includes(id));
+    const st = this._statusOf(m);
+    const statuses = [['home', '🏠'], ['away', '🚶'], ['late', '⏰']]
+      .map(([k, e]) => `<button class="pill sel ${m.status === k ? 'on' : ''}" data-act="set-status" data-member="${esc(id)}" data-status="${k}">${e} ${esc(this.t(`st_${k}`))}</button>`)
+      .join('') + (m.status ? `<button class="pill ghost" data-act="set-status" data-member="${esc(id)}" data-status="">${esc(this.t('st_clear'))}</button>` : '');
+    const pointsOn = !(this._state.family && this._state.family.pointsEnabled === false);
+    const head = `<section class="panel person-head ${kid ? 'kid' : ''}" style="--c:${this._color(id)}">
+      <button class="pill ghost back" data-act="person-close">‹ ${esc(this.t('back'))}</button>
+      <div class="ph-main">${this._avatar(id, kid ? 88 : 64)}<div><h2>${esc(m.name)}</h2>
+        <div class="muted">${esc(this.t(st ? `st_${st}` : 'st_none'))}${!m.status && st ? ` · ${esc(this.t('by_phone'))}` : ''}${pointsOn ? ` · <b class="rank-pts">★ ${m.points.toLocaleString(this._locale())}</b>` : ''}</div></div></div>
+      <div class="chips wrap" aria-label="${esc(this.t('set_status'))}">${statuses}</div></section>`;
+    if (kid) {
+      const tile = (t) => `<button class="kid-task" data-act="complete-by" data-task="${esc(t.id)}" data-id="${esc(id)}" data-points="${t.points || 0}">
+        <span class="kid-check"></span><span class="kid-title">${esc(t.title)}</span>${t.points ? `<span class="kid-pts">★ ${t.points}</span>` : ''}</button>`;
+      // Kinder: das Heutige zuerst, insgesamt höchstens 12 Kacheln (ein Berg Überfälliges entmutigt nur).
+      const tiles = now.slice(0, 12);
+      return `${head}<section class="panel"><h3>${esc(this.t('today_left'))} <span class="count">${now.length}</span></h3>
+        <div class="kid-grid">${tiles.map(tile).join('') || `<p class="big-empty ok-text">${esc(this.t('all_mine_done'))}</p>`}</div>
+        ${now.length > tiles.length ? `<p class="muted">+ ${now.length - tiles.length} ${esc(this.t('more'))}</p>` : ''}</section>
+        ${done.length ? `<section class="panel"><h3>${esc(this.t('done_by_me'))} <span class="count ok">${done.length}</span></h3><div class="kid-grid">${done.map((t) => `<div class="kid-task is-done"><span class="kid-check">✓</span><span class="kid-title">${esc(t.title)}</span></div>`).join('')}</div></section>` : ''}
+        ${next.length ? `<section class="panel"><h3>${esc(this.t('tomorrow_tasks'))}</h3>${next.map((t) => `<div class="dp-line">${esc(t.title)}</div>`).join('')}</section>` : ''}`;
+    }
+    const row = (t) => this._taskRow(t, { showWho: t.assignees.length > 1 || !t.assignees.length, by: id });
+    return `${head}<div class="grid two">
+      <section class="panel"><h3>${esc(this.t('today_left'))} <span class="count">${dueToday.length}</span></h3>
+        ${dueToday.map(row).join('') || `<p class="muted big-empty">${esc(this.t('all_mine_done'))}</p>`}
+        ${overdue.length ? `<h4 class="bad-text">${esc(this.t('overdue_h'))} <span class="count">${overdue.length}</span></h4>
+          ${(this._ui.overdueAll ? overdue : overdue.slice(0, 5)).map(row).join('')}
+          ${overdue.length > 5 && !this._ui.overdueAll ? `<button class="link" data-act="overdue-all">${esc(this.t('show_all'))} (${overdue.length})</button>` : ''}` : ''}
+        ${loose.length ? `<h4>${esc(this.t('no_date'))}</h4>${loose.map(row).join('')}` : ''}
+        ${next.length ? `<h4>${esc(this.t('tomorrow_tasks'))}</h4>${next.map(row).join('')}` : ''}</section>
+      <section class="panel"><h3>${esc(this.t('my_events'))}</h3>
+        ${events.map((e) => this._eventRow(e)).join('') || `<p class="muted">${esc(this.t('nothing_today'))}</p>`}
+        <h4>${esc(this.t('done_by_me'))} <span class="count ok">${done.length}</span></h4>
+        ${done.map((t) => this._taskRow(t, { compact: true, showWho: false })).join('') || '<p class="muted">—</p>'}</section></div>`;
+  }
+
+  // ----------------------------------------------------------------- Bildschirmschoner
+
+  get _saverMinutes() {
+    const n = Number(this._config.screensaver);
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  }
+
+  async _loadSaverPhotos() {
+    const root = this._config.screensaver_media;
+    if (!root || this._saverLoading || (this._saverPhotosAt && Date.now() - this._saverPhotosAt < 60 * 60 * 1000)) return;
+    this._saverLoading = true;
+    const found = [];
+    const walk = async (id, depth) => {
+      const res = await this._hass.callWS({ type: 'media_source/browse_media', media_content_id: id });
+      for (const c of res.children || []) {
+        if (found.length >= 300) return;
+        if (c.media_class === 'image' || String(c.media_content_type || '').startsWith('image/')) found.push(c.media_content_id);
+        else if (c.can_expand && depth < 2) await walk(c.media_content_id, depth + 1);
+      }
+    };
+    try {
+      await walk(String(root), 0);
+      for (let i = found.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [found[i], found[j]] = [found[j], found[i]];
+      }
+      this._saverPhotos = found;
+      this._saverPhotosAt = Date.now();
+    } catch (err) {
+      console.warn('Orbit: Fotos für den Bildschirmschoner nicht geladen', err);
+      this._saverPhotos = [];
+      this._saverPhotosAt = Date.now();
+    } finally {
+      this._saverLoading = false;
+    }
+  }
+
+  async _nextSaverPhoto() {
+    const photos = this._saverPhotos || [];
+    const el = this.shadowRoot && this.shadowRoot.querySelector('.saver-img');
+    if (!photos.length || !el) return;
+    this._saverIndex = ((this._saverIndex ?? -1) + 1) % photos.length;
+    try {
+      const res = await this._hass.callWS({ type: 'media_source/resolve_media', media_content_id: photos[this._saverIndex] });
+      const url = res.url && res.url.startsWith('/') && this._hass.hassUrl ? this._hass.hassUrl(res.url) : res.url;
+      const img = new Image();
+      img.onload = () => {
+        el.style.opacity = '0';
+        setTimeout(() => {
+          this._saverBg = `url('${String(url).replace(/'/g, '%27')}')`;
+          const now = this.shadowRoot && this.shadowRoot.querySelector('.saver-img');
+          if (!now) return;
+          now.style.backgroundImage = this._saverBg;
+          now.style.opacity = '1';
+        }, 600);
+      };
+      img.src = url;
+    } catch (_) {
+      // nächstes Mal ein anderes Bild
+    }
+  }
+
+  _saverScreen() {
+    const s = this._state;
+    const now = new Date();
+    const upcoming = s ? [...this._eventsOn(this._today), ...this._eventsOn(addDays(this._today, 1))]
+      .filter((e) => (e.allDay ? e.end > this._today : Date.parse(e.end) > Date.now()))[0] : null;
+    const timers = s ? (s.timers || []).filter((t) => t.status === 'running') : [];
+    return `<div class="saver" data-act="saver-wake"><div class="saver-img"></div>
+      <div class="saver-info"><div class="saver-clock" data-clock>${esc(now.toLocaleTimeString(this._locale(), { hour: '2-digit', minute: '2-digit' }))}</div>
+        <div class="saver-date">${esc(now.toLocaleDateString(this._locale(), { weekday: 'long', day: 'numeric', month: 'long' }))}</div>
+        ${timers.map((tm) => `<div class="saver-line">${esc(tm.emoji || '⏲️')} ${esc(tm.label || this.t('timer'))} <b data-ends="${esc(tm.endsAt)}">${this._left(tm.endsAt)}</b></div>`).join('')}
+        ${upcoming ? `<div class="saver-line">${esc(this.t('next_event'))}: ${esc(upcoming.title)} · ${esc(upcoming.allDay ? this._relDay(upcoming.start) : `${this._relDay(dayKey(new Date(upcoming.start)))}, ${this._fmtTime(upcoming.start)}`)}</div>` : ''}
+      </div></div>`;
   }
 
   /** Neue Aufgabe (im Fenster): nur das Nötigste — alles Weitere in der App. */
@@ -1116,9 +1338,7 @@ class OrbitFamilyCard extends HTMLElement {
     const weather = w ? `<span class="weather">${esc(w.attributes.temperature ?? '')}${esc(w.attributes.temperature_unit || '°')} · ${esc(this._hass.formatEntityState ? this._hass.formatEntityState(w) : w.state)}</span>` : '';
     const icons = Object.fromEntries(TABS);
     const tabColor = (k) => (this._areaColors && AREA_COLORS[k] ? `style="--o-green:${AREA_COLORS[k]}"` : '');
-    const tabs = this._tabs.length > 1
-      ? `<nav class="tabs">${this._tabs.map((k) => `<button class="tab ${this._ui.tab === k ? 'on' : ''}" ${tabColor(k)} data-act="tab" data-tab="${k}"><ha-icon icon="${icons[k]}"></ha-icon><span>${esc(this.t(k))}</span></button>`).join('')}</nav>`
-      : '';
+    const tabs = this._tabs.length > 1 && !this._bubble ? this._tabBar() : '';
     if (!this._showHeader) return `<header class="top bare">${tabs}</header>`;
     const name = this._config.title || (s ? s.family.name : 'Orbit');
     const clock = this._config.show_clock === false ? '' : `<div class="clock" data-clock>${esc(now.toLocaleTimeString(this._locale(), { hour: '2-digit', minute: '2-digit' }))}</div>`;
@@ -1127,6 +1347,13 @@ class OrbitFamilyCard extends HTMLElement {
         <div class="date">${esc(now.toLocaleDateString(this._locale(), { weekday: 'long', day: 'numeric', month: 'long' }))} ${weather}</div></div>
       ${clock}${tabs}
     </header>`;
+  }
+
+  _tabBar() {
+    const icons = Object.fromEntries(TABS);
+    const tabColor = (k) => (this._areaColors && AREA_COLORS[k] ? `style="--o-green:${AREA_COLORS[k]}"` : '');
+    const active = this._ui.person ? null : this._ui.tab;
+    return `<nav class="tabs ${this._bubble ? 'dock' : ''}">${this._tabs.map((k) => `<button class="tab ${active === k ? 'on' : ''}" ${tabColor(k)} data-act="tab" data-tab="${k}" aria-label="${esc(this.t(k))}"><ha-icon icon="${icons[k]}"></ha-icon><span>${esc(this.t(k))}</span></button>`).join('')}</nav>`;
   }
 
   _renderHeaderOnly() {
@@ -1157,7 +1384,7 @@ class OrbitFamilyCard extends HTMLElement {
         meals: () => this._viewMeals(),
         home: () => this._viewHome(),
       };
-      body = (views[this._ui.tab] || views.today)();
+      body = this._ui.person && this._member(this._ui.person) ? this._viewPerson(this._ui.person) : (views[this._ui.tab] || views.today)();
     }
     const theme = this._config.theme || 'auto';
     const dark = theme === 'dark' || (theme === 'auto' && !!(this._hass && this._hass.themes && this._hass.themes.darkMode));
@@ -1171,12 +1398,14 @@ class OrbitFamilyCard extends HTMLElement {
       bgImage ? `background-image:url('${esc(bgImage)}')` : '',
     ].filter(Boolean).join(';');
     this._nightNow = this._isNight();
-    root.innerHTML = `<style>${STYLE}</style><ha-card class="orbit ${dark ? 'dark' : ''} ${this.constructor.fixedTab ? 'single' : ''} bg-${esc(bg)}" ${cardStyle ? `style="${cardStyle}"` : ''}>
+    root.innerHTML = `<style>${STYLE}</style><ha-card class="orbit ${dark ? 'dark' : ''} ${this._bubble ? 'bubble' : ''} ${this.constructor.fixedTab ? 'single' : ''} bg-${esc(bg)}" ${cardStyle ? `style="${cardStyle}"` : ''}>
       <div class="zoom" style="zoom:${zoom}">
       ${this._header()}
-      ${this._stale ? `<div class="banner">${esc(this.t('stale'))}</div>` : ''}
-      <main ${area ? `style="--o-green:${area};--o-green-soft:color-mix(in srgb, ${area} 16%, var(--o-surface))"` : ''}>${body}</main></div>${this._sheet()}
-      ${this._nightNow ? this._nightScreen() : ''}
+      ${this._stale || this._pending ? `<div class="banner">${this._stale ? esc(this.t('stale')) : ''}${this._stale && this._updatedAt ? ` · ${esc(this.t('as_of'))} ${esc(this._fmtTime(this._updatedAt))}` : ''}${this._pending ? `${this._stale ? ' · ' : ''}⏳ ${this._pending} ${esc(this.t('pending_n'))}` : ''}</div>` : ''}
+      <main ${area ? `style="--o-green:${area};--o-green-soft:color-mix(in srgb, ${area} 16%, var(--o-surface))"` : ''}>${body}</main>
+      ${this._bubble && this._tabs.length > 1 ? this._tabBar() : ''}</div>${this._sheet()}
+      ${this._nightNow ? this._nightScreen() : this._saverOn ? this._saverScreen() : ''}
+      ${this._celebrate && this._celebrate.until > Date.now() ? `<div class="celebrate" aria-live="polite"><div class="cel-star">⭐</div><div class="cel-text">${esc(this._celebrate.text)}</div></div>` : ''}
       ${this._ui.toast ? `<div class="toast ${this._ui.toast.bad ? 'bad' : ''}">${esc(this._ui.toast.text)}</div>` : ''}
     </ha-card>`;
     root.querySelectorAll('input[id]').forEach((el) => {
@@ -1196,12 +1425,21 @@ class OrbitFamilyCard extends HTMLElement {
       }
     }
     if (!this._wired) this._wire();
-    if (this._ui.tab === 'home') this._mountHome();
+    if (this._ui.tab === 'home' && !this._ui.person) this._mountHome();
+    if (this._saverOn) {
+      const el = root.querySelector('.saver-img');
+      if (el && this._saverBg) el.style.backgroundImage = this._saverBg;
+    }
   }
 
   _wire() {
     this._wired = true;
     const root = this.shadowRoot;
+    const touched = () => {
+      this._lastTouch = Date.now();
+    };
+    root.addEventListener('pointerdown', touched, true);
+    root.addEventListener('keydown', touched, true);
     root.addEventListener('click', (ev) => this._onClick(ev));
     root.addEventListener('submit', (ev) => this._onSubmit(ev));
     root.addEventListener('input', (ev) => {
@@ -1218,6 +1456,20 @@ class OrbitFamilyCard extends HTMLElement {
     const root = this.shadowRoot;
     if (!root) return;
     if (this._config && this._config.night_mode && this._isNight() !== !!this._nightNow) this._render();
+    const hour = new Date().getHours();
+    if (this._hour !== undefined && hour !== this._hour && this._ui.tab === 'today' && !this._ui.person) this._render();
+    this._hour = hour;
+    if (this._saverMinutes && this._state) {
+      this._lastTouch = this._lastTouch || Date.now();
+      if (!this._saverOn && !this._nightNow && !this._ui.sheet && Date.now() - this._lastTouch > this._saverMinutes * 60000) {
+        this._saverOn = true;
+        this._loadSaverPhotos().then(() => this._nextSaverPhoto());
+        this._render();
+      } else if (this._saverOn) {
+        this._saverTick = (this._saverTick || 0) + 1;
+        if (this._saverTick % 20 === 0) this._nextSaverPhoto();
+      }
+    }
     const time = new Date().toLocaleTimeString(this._locale(), { hour: '2-digit', minute: '2-digit' });
     root.querySelectorAll('[data-clock]').forEach((clock) => {
       clock.textContent = time;
@@ -1230,6 +1482,11 @@ class OrbitFamilyCard extends HTMLElement {
           el.textContent = this.t('finished');
           el.closest('.timer') && el.closest('.timer').classList.add('is-done');
           this._chime(el.dataset.ends);
+          if (this._saverOn) {
+            this._saverOn = false;
+            this._lastTouch = Date.now();
+            setTimeout(() => this._render(), 50);
+          }
         }
       } else {
         el.textContent = this._left(el.dataset.ends);
@@ -1343,6 +1600,7 @@ class OrbitFamilyCard extends HTMLElement {
         break;
       case 'tab':
         this._ui.tab = d.tab;
+        this._ui.person = null;
         this._ui.sheet = null;
         this._render();
         break;
@@ -1363,12 +1621,36 @@ class OrbitFamilyCard extends HTMLElement {
         break;
       }
       case 'complete-by': {
+        ev.stopPropagation();
         const t = this._task(d.task);
         this._ui.sheet = null;
+        const points = t ? t.points || 0 : 0;
+        if (this._ui.person) {
+          this._celebrate = { text: points ? `+${points} ★ · ${this.t('great')}` : this.t('great'), until: Date.now() + 1800 };
+          setTimeout(() => this._render(), 1900);
+        }
         this._render();
-        await this._act('complete_task', { task_id: d.task, by: d.id }, `✓ ${t ? t.title : ''}`);
+        await this._act('complete_task', { task_id: d.task, by: d.id }, this._ui.person ? null : `✓ ${t ? t.title : ''}`);
         break;
       }
+      case 'person':
+        this._ui.person = d.id;
+        this._ui.sheet = null;
+        this._render();
+        break;
+      case 'person-close':
+        this._ui.person = null;
+        this._render();
+        break;
+      case 'set-status':
+        await this._act('set_status', { member_id: d.member, status: d.status || null });
+        break;
+      case 'saver-wake':
+        ev.stopPropagation();
+        this._saverOn = false;
+        this._lastTouch = Date.now();
+        this._render();
+        break;
       case 'reopen':
         ev.stopPropagation();
         this._ui.sheet = null;
@@ -1660,6 +1942,79 @@ button { font: inherit; color: inherit; cursor: pointer; }
   background: var(--o-surface); box-shadow: var(--o-shadow); font-weight: 700; white-space: nowrap; }
 .tab ha-icon { --mdc-icon-size: 22px; color: var(--o-green); }
 .tab.on { background: var(--o-green); color: var(--o-bg); }
+/* ---------- Bubble-Aussehen (Standard seit 1.7): weich, rund, Leiste unten, Fenster von unten ---------- */
+.orbit.bubble { border-radius: 32px; padding-bottom: 0; overflow: clip; }
+.orbit.bubble .top { padding-bottom: 4px; }
+.orbit.bubble .brand { background: var(--o-surface); box-shadow: var(--o-shadow); border-radius: 28px; padding: 12px 20px; justify-self: start; }
+.orbit.bubble .clock { background: var(--o-surface); box-shadow: var(--o-shadow); border-radius: 999px; padding: 10px 22px; }
+.orbit.bubble .panel { border-radius: 30px; padding: 18px 18px 14px; }
+.orbit.bubble .panel.flat { padding: 0; }
+.orbit.bubble h3 { font-size: 1.2rem; }
+.orbit.bubble .task, .orbit.bubble .item { background: var(--o-bg); border-radius: 22px; margin: 3px 0; }
+.orbit.bubble .task:hover, .orbit.bubble .item:hover { background: var(--o-green-soft); }
+.orbit.bubble .check { width: 44px; height: 44px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--o-green) 30%, transparent); }
+.orbit.bubble .pill { border-radius: 999px; box-shadow: 0 1px 1px rgba(20, 30, 25, 0.04); }
+.orbit.bubble .pill.sel.on, .orbit.bubble .pill.solid { box-shadow: 0 6px 16px -8px var(--o-green); }
+.orbit.bubble .hint { border-radius: 999px; padding: 10px 16px; }
+.orbit.bubble .timer { border-radius: 26px; }
+.orbit.bubble .recipe { border-radius: 28px; }
+.orbit.bubble .cal-cell, .orbit.bubble .cal-wday { border-radius: 20px; }
+.orbit.bubble main { padding-bottom: 104px; }
+.orbit.bubble.single main { padding-bottom: 0; }
+.tabs.dock { position: sticky; bottom: 14px; z-index: 4; margin: -86px auto 14px; width: max-content; max-width: calc(100% - 28px);
+  padding: 8px; gap: 4px; border-radius: 999px; background: color-mix(in srgb, var(--o-surface) 82%, transparent);
+  backdrop-filter: blur(16px) saturate(1.4); -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  box-shadow: 0 10px 30px -12px rgba(10, 20, 15, 0.45), 0 0 0 1px color-mix(in srgb, var(--o-line) 70%, transparent); }
+.tabs.dock .tab { box-shadow: none; background: transparent; min-height: 52px; padding: 10px 14px; transition: background 0.2s, padding 0.2s; }
+.tabs.dock .tab span { display: none; }
+.tabs.dock .tab.on span { display: inline; }
+.tabs.dock .tab.on { background: var(--o-green); padding: 10px 20px; }
+.tabs.dock .tab ha-icon { --mdc-icon-size: 26px; }
+.orbit.bubble .scrim { backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); animation: fade 0.2s ease-out; }
+.orbit.bubble .sheet { top: auto; bottom: 0; transform: translateX(-50%); border-radius: 32px 32px 0 0; padding-top: 30px;
+  max-height: calc(100vh - 40px); animation: slideup 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.1); box-shadow: 0 -12px 40px -16px rgba(0, 0, 0, 0.4); }
+.orbit.bubble .sheet::before { content: ''; position: absolute; top: 10px; left: 50%; width: 44px; height: 5px; margin-left: -22px; border-radius: 999px; background: var(--o-line); }
+@keyframes slideup { from { transform: translate(-50%, 100%); } to { transform: translate(-50%, 0); } }
+@keyframes fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .orbit.bubble .sheet, .orbit.bubble .scrim { animation: none; } }
+@media (max-width: 600px) { .tabs.dock { padding: 5px; gap: 0; max-width: calc(100% - 12px); } .tabs.dock .tab { padding: 8px 7px; min-height: 46px; } .tabs.dock .tab ha-icon { --mdc-icon-size: 23px; } .tabs.dock .tab.on span { display: none; } .tabs.dock .tab.on { padding: 8px 12px; } }
+.people-strip { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
+.person-chip { border: 0; background: var(--o-surface); box-shadow: var(--o-shadow); border-radius: 20px; padding: 10px 14px;
+  display: grid; justify-items: center; gap: 4px; min-width: 96px; font-weight: 800; }
+.pc-count { font-size: 0.78rem; font-weight: 800; color: var(--o-amber); background: var(--o-amber-soft); border-radius: 999px; padding: 1px 8px; }
+.pc-count.ok { color: var(--o-green); background: var(--o-green-soft); }
+.pc-count.bad { color: var(--o-red); background: var(--o-red-soft); }
+.pc-counts { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; }
+button.st { border: 0; background: transparent; padding: 4px; border-radius: 16px; }
+button.st:hover { background: var(--o-bg); }
+.daypart { border-left: 6px solid var(--o-amber); }
+.daypart.evening { border-left-color: #5b6cc4; }
+.dp-line { font-weight: 700; padding: 4px 2px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.dp-line[data-act] { cursor: pointer; }
+.dp-line.hot { color: var(--o-amber); }
+.person-head { gap: 10px; border-top: 6px solid var(--c); }
+.person-head .back { justify-self: start; min-height: 36px; padding: 4px 10px; }
+.ph-main { display: flex; gap: 16px; align-items: center; }
+.person-head.kid h2 { font-size: 2rem; }
+.kid-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
+.kid-task { border: 0; border-radius: 26px; background: var(--o-green-soft); min-height: 150px; padding: 18px; display: grid; gap: 10px;
+  justify-items: center; align-content: center; text-align: center; font-weight: 800; font-size: 1.3rem; }
+.kid-task.is-done { background: var(--o-bg); color: var(--o-muted); text-decoration: line-through; }
+.kid-check { width: 64px; height: 64px; border-radius: 50%; border: 4px solid var(--o-green); display: grid; place-items: center; font-size: 2rem; color: var(--o-green); background: var(--o-surface); }
+.kid-task:active .kid-check { background: var(--o-green); }
+.kid-pts { color: var(--o-amber); font-size: 1.1rem; }
+.celebrate { position: fixed; inset: 0; z-index: 30; display: grid; place-content: center; justify-items: center; pointer-events: none; }
+.cel-star { font-size: 7rem; animation: pop 1.6s ease-out forwards; }
+.cel-text { font-size: 1.8rem; font-weight: 900; color: var(--o-amber); background: var(--o-surface); border-radius: 999px; padding: 8px 22px; box-shadow: var(--o-shadow); animation: rise 1.6s ease-out forwards; }
+@keyframes pop { 0% { transform: scale(0.2) rotate(-20deg); opacity: 0; } 25% { transform: scale(1.25) rotate(8deg); opacity: 1; } 70% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.1) translateY(-40px); opacity: 0; } }
+@keyframes rise { 0% { transform: translateY(20px); opacity: 0; } 25% { opacity: 1; transform: none; } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-20px); } }
+@media (prefers-reduced-motion: reduce) { .cel-star, .cel-text { animation: none; } }
+.saver { position: fixed; inset: 0; z-index: 19; background: #0b0f0d; cursor: pointer; }
+.saver-img { position: absolute; inset: 0; background: radial-gradient(circle at 30% 30%, #2d5a45, #0b0f0d 70%) center / cover no-repeat; transition: opacity 0.6s ease; }
+.saver-info { position: absolute; left: 0; right: 0; bottom: 0; padding: 28px 32px; color: #fff; background: linear-gradient(transparent, rgba(0, 0, 0, 0.6)); display: grid; gap: 4px; }
+.saver-clock { font-size: clamp(3rem, 10vw, 6.5rem); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.5); }
+.saver-date { font-size: 1.3rem; font-weight: 700; text-transform: capitalize; }
+.saver-line { font-size: 1.15rem; font-weight: 700; }
 .tab.on ha-icon { color: var(--o-bg); }
 main { padding: 8px 22px 0; display: grid; gap: 16px; }
 .grid { display: grid; gap: 16px; align-items: start; }
@@ -1877,6 +2232,8 @@ const EDITOR_LABELS = {
     theme: 'Hell oder dunkel', area_colors: 'Bereichsfarben wie in der App', font_scale: 'Schriftgröße',
     background: 'Hintergrund', background_image: 'Bild-Adresse (bei „Eigenes Bild“)', night_mode: 'Nachtmodus (gedimmt, Uhr groß)',
     night_start: 'Nacht ab (Uhr)', night_end: 'Nacht bis (Uhr)',
+    look: 'Aussehen', kids: 'Kinder-Ansicht für (Vornamen)', daypart: 'Morgens „Guten Morgen“, abends „Für morgen“',
+    screensaver: 'Bildschirmschoner nach … Minuten (0 = aus)', screensaver_media: 'Fotos aus Medien (z. B. media-source://media_source/local/fotos)',
   },
   en: {
     entry_id: 'Orbit group (only with several)', tabs: 'Tabs (drag to reorder)', start_tab: 'Start with',
@@ -1885,15 +2242,19 @@ const EDITOR_LABELS = {
     theme: 'Light or dark', area_colors: 'Area colors like in the app', font_scale: 'Text size',
     background: 'Background', background_image: 'Image address (for “Own image”)', night_mode: 'Night mode (dimmed, big clock)',
     night_start: 'Night from (hour)', night_end: 'Night until (hour)',
+    look: 'Look', kids: 'Kids view for (first names)', daypart: 'Mornings “Good morning”, evenings “For tomorrow”',
+    screensaver: 'Screensaver after … minutes (0 = off)', screensaver_media: 'Photos from Media (e.g. media-source://media_source/local/photos)',
   },
 };
 const CHOICES = {
   de: {
+    look: [{ value: 'bubble', label: 'Bubble – Leiste unten, Fenster von unten' }, { value: 'classic', label: 'Klassisch – Reiter oben' }],
     theme: [{ value: 'auto', label: 'Wie Home Assistant' }, { value: 'light', label: 'Immer hell' }, { value: 'dark', label: 'Immer dunkel' }],
     font_scale: [{ value: 'normal', label: 'Normal' }, { value: 'large', label: 'Groß' }, { value: 'xlarge', label: 'Sehr groß' }],
     background: [{ value: 'default', label: 'Orbit (hell/dunkel)' }, { value: 'transparent', label: 'Durchsichtig' }, { value: 'image', label: 'Eigenes Bild' }],
   },
   en: {
+    look: [{ value: 'bubble', label: 'Bubble – bar at the bottom, sheets from below' }, { value: 'classic', label: 'Classic – tabs at the top' }],
     theme: [{ value: 'auto', label: 'Like Home Assistant' }, { value: 'light', label: 'Always light' }, { value: 'dark', label: 'Always dark' }],
     font_scale: [{ value: 'normal', label: 'Normal' }, { value: 'large', label: 'Large' }, { value: 'xlarge', label: 'Extra large' }],
     background: [{ value: 'default', label: 'Orbit (light/dark)' }, { value: 'transparent', label: 'Transparent' }, { value: 'image', label: 'Own image' }],
@@ -1935,6 +2296,7 @@ class OrbitFamilyCardEditor extends HTMLElement {
       { name: 'title', selector: { text: {} } },
       { name: 'accent', selector: { color_rgb: {} } },
       { name: 'weather', selector: { entity: { domain: 'weather' } } },
+      { name: 'look', selector: { select: { mode: 'dropdown', options: CHOICES[lang].look } } },
       { name: 'area_colors', selector: { boolean: {} } },
       { name: 'theme', selector: { select: { mode: 'dropdown', options: CHOICES[lang].theme } } },
       { name: 'font_scale', selector: { select: { mode: 'dropdown', options: CHOICES[lang].font_scale } } },
@@ -1943,6 +2305,10 @@ class OrbitFamilyCardEditor extends HTMLElement {
       { name: 'night_mode', selector: { boolean: {} } },
       { name: 'night_start', selector: { number: { min: 0, max: 23, mode: 'box' } } },
       { name: 'night_end', selector: { number: { min: 0, max: 23, mode: 'box' } } },
+      { name: 'daypart', selector: { boolean: {} } },
+      { name: 'kids', selector: { text: { multiple: true } } },
+      { name: 'screensaver', selector: { number: { min: 0, max: 60, mode: 'box', unit_of_measurement: 'min' } } },
+      { name: 'screensaver_media', selector: { text: {} } },
     );
     if (!single || single === 'home') schema.push({ name: 'home', selector: { entity: { multiple: true } } });
     return schema;
@@ -1963,8 +2329,8 @@ class OrbitFamilyCardEditor extends HTMLElement {
       this.appendChild(this._form);
     }
     const data = {
-      show_header: !this.single, show_clock: true, area_colors: true, theme: 'auto', font_scale: 'normal', background: 'default',
-      night_mode: false, night_start: 22, night_end: 6, ...this._config,
+      show_header: !this.single, show_clock: true, look: 'bubble', area_colors: true, theme: 'auto', font_scale: 'normal', background: 'default',
+      night_mode: false, night_start: 22, night_end: 6, daypart: true, screensaver: 0, ...this._config,
     };
     if (!data.tabs && !this.single) data.tabs = TABS.map(([k]) => k);
     if (!data.today) data.today = [...TODAY_PANELS];

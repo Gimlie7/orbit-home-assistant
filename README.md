@@ -8,22 +8,32 @@ which events are coming. Small things are quick to do right on the tablet: tick 
 add a simple task or event. Anything bigger – repeating tasks, reminders, subtasks, series of events, recipes,
 settings – you create in the Orbit app; it shows up on the tablet within seconds.
 
-<img src="docs/images/today.webp" width="800" alt="Family dashboard: events, to do today, shopping and points">
+<img src="docs/images/today.webp" width="800" alt="Family dashboard: who does what, events, to do today and done today">
 
 * **“Family” dashboard** – creates itself after setup and looks like the Orbit app: today with a hint bar (bins,
   birthdays, timers), who is where and the pinboard, tasks filtered by person and day with “Who did it?”, a calendar
   with month, week and day, shopping with amounts, recipes with a cooking mode, the meal plan, timers and your devices
   (heating, blinds, lights).
-* **Made for the kitchen tablet** – area colors like in the app, light or dark, larger text, your own background
-  and a night mode with a big clock.
+* **Made for the kitchen tablet** – soft, rounded look with a floating bar at the bottom and windows that slide up,
+  area colors like in the app, light or dark, larger text, your own background, a night mode with a big clock and a
+  screensaver with your photos.
+* **Everyone their own view** – tap a person: their day, their status, tick off without “Who did it?”. Children get
+  big tiles and a star when they are done. Mornings show “Good morning”, evenings “For tomorrow”.
 * **For the whole family** – not tied to one person; points, repetitions and history work like in the app.
 * **Fully customizable** – tabs, order, sections, color and devices in the visual editor; single cards to arrange
   freely in any dashboard.
+* **Automations without YAML** – ready-made triggers like “Task done”, “Timer finished” or “Something put on a
+  list”, and five blueprints to import: timer → light blinks, bins tomorrow → reminder, everyone left → what is still
+  open, morning briefing by voice, task reminder with “Done” buttons on the phone.
 * **Entities and actions** for automations: calendar, task lists, shopping lists, sensors (due today, done, next
   event, bin collection, points, timers) plus `orbit.add_task`, `orbit.complete_task`, `orbit.add_event`,
-  `orbit.start_timer`.
+  `orbit.start_timer`, `orbit.get_tasks`, `orbit.briefing`, `orbit.set_status`.
+* **People** – Orbit members are matched with the people in Home Assistant: “Who is where?” shows the phone’s
+  location, and if you like Home Assistant sets the Orbit status when someone comes home or leaves.
+* **Keeps working offline** – without internet, ticking off and adding things on the tablet is kept and sent later.
 * **Voice with Assist** – “What’s on today?”, “What does Mia have to do?”, “Start pasta timer for 10 minutes”,
-  “Take out the rubbish is done, that was Paul” – in English and German, local and fast even on a Raspberry Pi 4.
+  “Take out the rubbish is done, that was Paul”, “We need milk”, “Paul is out” – in English and German, local and fast
+  even on a Raspberry Pi 4.
 * Home Assistant fetches the data itself – it does **not** have to be reachable from the internet. It checks for
   changes every 30 seconds, and less often at night and when nobody is home (adjustable).
 * English and German, following the language of Home Assistant.
@@ -32,8 +42,9 @@ settings – you create in the Orbit app; it shows up on the tablet within secon
 
 1. **HACS** → ⋮ → Custom repositories → `https://github.com/Gimlie7/orbit-home-assistant`, type **Integration** →
    download “Orbit” → restart Home Assistant.
-2. **Orbit app** → Settings → Family → Advanced → **Home Assistant** → create an access key.
-3. **Home Assistant** → Settings → Devices & services → Add integration → **Orbit** → paste the key.
+2. **Orbit app** → Settings → Family → Advanced → **Home Assistant** → **Connect with a code**.
+3. **Home Assistant** → Settings → Devices & services → Add integration → **Orbit** → “With a code from the app” →
+   type in the code (e.g. `K7QF-2M9X`).
 4. Reload the page – **Family** appears on the left.
 
 ## Guide

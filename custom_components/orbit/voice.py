@@ -7,6 +7,10 @@ Speech-to-Phrase nicht versteht. Ändern sich die Namen, werden die Sätze neu a
 
 Alles läuft über EINEN Auslöser: Treffen mehrere Auslöser denselben Satz, liefen sonst alle (z. B. zwei Timer).
 Welche Frage gemeint ist, verrät das getroffene Satzmuster.
+
+Seit 1.7.0: Einkauf per Sprache mit den Artikeln, die die Familie kauft („Setz Milch auf den Wocheneinkauf“ — der
+Wortschatz kommt einmal am Tag von Orbit, höchstens 300 Wörter, damit es auf dem Pi schnell bleibt) und Status
+ansagen („Paul ist unterwegs“, „Mia kommt später“).
 """
 
 from __future__ import annotations
@@ -30,6 +34,8 @@ _LOGGER = logging.getLogger(__name__)
 
 # Wenn sich nur Aufgaben-Titel ändern, höchstens alle 5 Minuten neu anmelden (Speech-to-Phrase lernt dann neu).
 REREGISTER_DELAY = 300
+# So viele Artikel kommen in die Einkaufs-Sätze (die häufigsten).
+MAX_VOCABULARY = 300
 
 WEEKDAYS_DE = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"]
 WEEKDAYS_EN = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
@@ -124,8 +130,9 @@ def day_expressions(lang: str) -> list[str]:
     ]
 
 
-def build_sentences(data: dict[str, Any]) -> dict[str, str]:
-    """Alle Satzmuster → welche Frage. Namen aus dem Stand der Gruppe (Personen, Listen, Müll, Aufgaben)."""
+def build_sentences(data: dict[str, Any], vocabulary: list[str] | None = None) -> dict[str, str]:
+    """Alle Satzmuster → welche Frage. Namen aus dem Stand der Gruppe (Personen, Listen, Müll, Aufgaben) und die
+    Artikel der Familie (Einkauf per Sprache)."""
     members = [first_name(m.get("name") or "") for m in data.get("members") or []]
     people = alt(members)
     lists = alt([lst.get("name") or "" for lst in data.get("lists") or []])
@@ -190,6 +197,21 @@ def build_sentences(data: dict[str, Any]) -> dict[str, str]:
         f"Set [a|the] {labels} timer [for] {numbers} (minute|minutes)",
         f"(Start|Set) a timer for {numbers} (minute|minutes) [for {labels}]",
         "(Start|Set) a timer for (half an|an|one) hour")
+    items = alt([v for v in (vocabulary or []) if 0 < len(clean(v).split()) <= 3][:MAX_VOCABULARY])
+    if items:
+        put = "(Setz|Setze|Schreib|Schreibe|Pack|Packe)"
+        add("add_item", f"{put} {items} auf die Einkaufsliste", f"Füge {items} zur Einkaufsliste hinzu",
+            f"Wir brauchen [noch] {items}", f"{items} ist (alle|leer|aus)",
+            f"Add {items} to [the|my] shopping list", f"We need [some] {items}", f"We('re| are) out of {items}")
+        if lists:
+            add("add_item", f"{put} {items} auf [die|den|das] {lists}", f"Füge {items} (zur|zum|zu) [der|dem] {lists} hinzu",
+                f"Add {items} to [the|my] {lists}", f"Put {items} on [the|my] {lists}")
+    if people:
+        add("status_home", f"{people} ist (zu Hause|daheim|da|zurück|wieder da)", f"{people} is (home|back)")
+        add("status_away", f"{people} ist (unterwegs|weg|einkaufen|außer Haus|in der Schule|bei der Arbeit|beim Sport)",
+            f"{people} (geht|fährt) (einkaufen|los|weg)", f"{people} is (out|away|gone|at work|at school)",
+            f"{people} (is going|went) out")
+        add("status_late", f"{people} kommt später [nach Hause]", f"{people} (will be|is) (back late|late|back later)")
     add("timer_status", "Wie lange (läuft|dauert) der Timer [noch]", "Wie lange noch", "Wie viel Zeit (ist|bleibt) noch",
         "How (long|much time) is left [on the timer]", "How long until the timer")
     add("timer_stop", f"Stopp[e] [den] {lab}", "Stopp[e] [den] Timer", "Stopp[e] alle Timer", "Timer (aus|stopp)",
@@ -306,6 +328,7 @@ class OrbitVoice:
         names = (
             tuple(sorted(first_name(m.get("name") or "") for m in data.get("members") or [])),
             tuple(sorted(lst.get("name") or "" for lst in data.get("lists") or [])),
+            tuple(self.coordinator.vocabulary[:MAX_VOCABULARY]),
         )
         titles = tuple(sorted({t["title"] for t in open_tasks(data)}))
         if force or names != self._signature:
@@ -325,7 +348,7 @@ class OrbitVoice:
     def _register(self) -> None:
         from homeassistant.components.conversation.agent_manager import get_agent_manager
 
-        sentences = build_sentences(self.coordinator.data or {})
+        sentences = build_sentences(self.coordinator.data or {}, self.coordinator.vocabulary)
         if self._unregister:
             self._unregister()
         self._kinds = sentences
@@ -352,6 +375,14 @@ class OrbitVoice:
     @property
     def data(self) -> dict[str, Any]:
         return self.coordinator.data or {}
+
+    @property
+    def sentence_kinds(self) -> dict[str, str]:
+        return self._kinds
+
+    def _status_of(self, m: dict[str, Any]) -> str | None:
+        """Orbit-Status — oder ohne Angabe, was die Ortung in Home Assistant sagt."""
+        return m.get("status") or self.coordinator.presence_of(m["id"])
 
     def _member(self, text: str) -> dict[str, Any] | None:
         t = f" {norm(text)} "
@@ -530,7 +561,7 @@ class OrbitVoice:
         members = self.data.get("members") or []
         groups: dict[str, list[str]] = {}
         for m in members:
-            groups.setdefault(m.get("status") or "", []).append(first_name(m["name"]))
+            groups.setdefault(self._status_of(m) or "", []).append(first_name(m["name"]))
         parts = []
         j = join_de if lang == "de" else join_en
         if groups.get("home"):
@@ -548,11 +579,12 @@ class OrbitVoice:
         if not m:
             return await self._a_home(text, lang)
         name = first_name(m["name"])
-        if not m.get("status"):
+        status = self._status_of(m)
+        if not status:
             return f"{name} hat gerade nichts gesagt." if lang == "de" else f"{name} hasn't set a status."
-        if m["status"] == "late":
+        if status == "late":
             return f"{name} kommt später." if lang == "de" else f"{name} will be back later."
-        return f"{name} ist {self._status_word(m['status'], lang)}." if lang == "de" else f"{name} is {self._status_word(m['status'], lang)}."
+        return f"{name} ist {self._status_word(status, lang)}." if lang == "de" else f"{name} is {self._status_word(status, lang)}."
 
     async def _a_waste(self, text: str, lang: str) -> str:
         bins = sorted(self.data.get("waste") or [], key=lambda w: w.get("next") or "")
@@ -619,6 +651,56 @@ class OrbitVoice:
             return f"{match['title']} ist schon erledigt. {reason}".strip() if lang == "de" else f"{match['title']} is already done."
         pts = f" Punkte für {first_name(by['name'])}." if match.get("points") and lang == "de" else (f" Points for {first_name(by['name'])}." if match.get("points") else "")
         return (f"Erledigt: {match['title']}." if lang == "de" else f"Done: {match['title']}.") + pts
+
+    # -------------------------------------------------------------- 1.7.0: Einkauf und Status
+
+    def _target_list(self, text: str) -> dict[str, Any] | None:
+        t = f" {norm(text)} "
+        lists = self.data.get("lists") or []
+        for lst in sorted(lists, key=lambda x: -len(x.get("name") or "")):
+            if norm(lst.get("name") or "") and f" {norm(lst.get('name') or '')} " in t:
+                return lst
+        shopping = [lst for lst in lists if lst.get("kind") == "shopping"] or lists
+        named = [lst for lst in shopping if "einkauf" in norm(lst.get("name") or "") or "shopping" in norm(lst.get("name") or "")]
+        return (named or shopping or [None])[0]
+
+    async def _a_add_item(self, text: str, lang: str) -> str:
+        t = f" {norm(text)} "
+        lst = self._target_list(text)
+        if lst is None:
+            return "Es gibt keine Einkaufsliste." if lang == "de" else "There is no shopping list."
+        rest = t.replace(f" {norm(lst.get('name') or '')} ", " ")
+        item = next(
+            (v for v in sorted(self.coordinator.vocabulary, key=lambda v: -len(v)) if norm(v) and f" {norm(v)} " in rest),
+            None,
+        )
+        if not item:
+            return "Was soll auf die Liste?" if lang == "de" else "What should go on the list?"
+        result = await self.coordinator.client.add_item(lst["id"], item)
+        await self.coordinator.refresh_now()
+        if result.get("existing"):
+            return f"{item} steht schon auf {lst['name']}." if lang == "de" else f"{item} is already on {lst['name']}."
+        return f"{item} steht jetzt auf {lst['name']}." if lang == "de" else f"Added {item} to {lst['name']}."
+
+    async def _set_status(self, text: str, lang: str, status: str) -> str:
+        m = self._member(text)
+        if not m:
+            return "Wen meinst du?" if lang == "de" else "Who do you mean?"
+        await self.coordinator.client.set_status(m["id"], status)
+        await self.coordinator.refresh_now()
+        name = first_name(m["name"])
+        if status == "late":
+            return f"Okay, {name} kommt später." if lang == "de" else f"Okay, {name} will be back later."
+        return f"Okay, {name} ist {self._status_word(status, lang)}." if lang == "de" else f"Okay, {name} is {self._status_word(status, lang)}."
+
+    async def _a_status_home(self, text: str, lang: str) -> str:
+        return await self._set_status(text, lang, "home")
+
+    async def _a_status_away(self, text: str, lang: str) -> str:
+        return await self._set_status(text, lang, "away")
+
+    async def _a_status_late(self, text: str, lang: str) -> str:
+        return await self._set_status(text, lang, "late")
 
     def _minutes(self, text: str) -> float | None:
         t = norm(text)

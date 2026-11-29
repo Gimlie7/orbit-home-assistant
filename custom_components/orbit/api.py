@@ -135,3 +135,33 @@ class OrbitClient:
 
     async def update_event(self, event_id: str, payload: dict[str, Any]) -> dict[str, Any]:
         return await self._request("PATCH", f"/v1/events/{event_id}", json=payload)
+
+    # ---------------------------------------------------------------- 1.7.0
+
+    async def vocabulary(self) -> list[str]:
+        """Die Artikel der Familie (häufigste zuerst) — für Einkauf per Sprache."""
+        return [str(x) for x in (await self._request("GET", "/v1/vocabulary")).get("items") or []]
+
+    async def set_status(self, member_id: str, status: str | None) -> dict[str, Any]:
+        """Zuhause-Status eines Mitglieds: home, away, late oder None."""
+        return await self._request("POST", f"/v1/members/{member_id}/status", json={"status": status})
+
+
+async def pair(session: aiohttp.ClientSession, url: str, code: str, name: str) -> dict[str, Any]:
+    """Kopplungscode aus der App einlösen → {key, url, family, me}. Braucht keinen Schlüssel."""
+    try:
+        async with session.post(
+            f"{url.rstrip('/')}/v1/pair", json={"code": code, "name": name}, timeout=aiohttp.ClientTimeout(total=30)
+        ) as resp:
+            try:
+                data = await resp.json(content_type=None)
+            except (aiohttp.ContentTypeError, ValueError):
+                data = None
+            message = data.get("error") if isinstance(data, dict) else None
+            if resp.status in (400, 401):
+                raise OrbitAuthError(message or "Code unbekannt oder abgelaufen")
+            if resp.status >= 400 or not isinstance(data, dict) or not data.get("key"):
+                raise OrbitError(message or f"HTTP {resp.status}")
+            return data
+    except (aiohttp.ClientError, asyncio.TimeoutError) as err:
+        raise OrbitConnectionError(str(err) or "Orbit nicht erreichbar") from err

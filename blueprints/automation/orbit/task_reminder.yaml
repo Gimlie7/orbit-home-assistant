@@ -1,0 +1,98 @@
+blueprint:
+  name: Orbit – Task reminder with “Done” buttons
+  description: >-
+    At a set time, a person gets their open tasks on the phone – with a “✓” button for each of the first three.
+    Tapping it ticks the task off in Orbit (with points), and the notification updates with what is left.
+    Create one automation per person.
+  domain: automation
+  source_url: https://github.com/Gimlie7/orbit-home-assistant/blob/main/blueprints/automation/orbit/task_reminder.yaml
+  input:
+    person:
+      name: Person (first name in Orbit)
+      selector:
+        text:
+    notify_device:
+      name: Their phone (Home Assistant app)
+      selector:
+        device:
+          integration: mobile_app
+    time:
+      name: When
+      default: "16:00:00"
+      selector:
+        time:
+    which:
+      name: Which tasks
+      default: today_and_overdue
+      selector:
+        select:
+          options:
+            - { label: Today and overdue, value: today_and_overdue }
+            - { label: Only today, value: today }
+            - { label: Tomorrow (evening reminder), value: tomorrow }
+
+mode: queued
+max: 5
+
+variables:
+  person: !input person
+  notify_device: !input notify_device
+  which: !input which
+  tag: "orbit_tasks_{{ person | lower | replace(' ', '_') }}"
+  prefix: "ORBIT_DONE_{{ person | lower | replace(' ', '_') }}_"
+
+triggers:
+  - trigger: time
+    at: !input time
+    id: remind
+  - trigger: event
+    event_type: mobile_app_notification_action
+    id: done
+
+conditions:
+  - condition: template
+    value_template: >-
+      {{ trigger.id == 'remind' or (trigger.event.data.action | default('')).startswith(prefix) }}
+
+actions:
+  - if:
+      - condition: trigger
+        id: done
+    then:
+      - action: orbit.complete_task
+        data:
+          task: "{{ trigger.event.data.action[prefix | length:] }}"
+          by: "{{ person }}"
+        continue_on_error: true
+  - action: orbit.get_tasks
+    data:
+      person: "{{ person }}"
+      day: "{{ which }}"
+    response_variable: open
+  - if:
+      - condition: template
+        value_template: "{{ open.count == 0 }}"
+    then:
+      - if:
+          - condition: trigger
+            id: done
+        then:
+          - domain: mobile_app
+            type: notify
+            device_id: !input notify_device
+            title: "🎉 All done"
+            message: "Nothing left – well done!"
+            data:
+              tag: "{{ tag }}"
+    else:
+      - domain: mobile_app
+        type: notify
+        device_id: !input notify_device
+        title: "✓ {{ open.count }} {{ 'task' if open.count == 1 else 'tasks' }} for {{ person }}"
+        message: "{{ open.titles[:6] | join(', ') }}"
+        data:
+          tag: "{{ tag }}"
+          actions: >-
+            {% set ns = namespace(out=[]) %}
+            {% for t in open.tasks[:3] %}{% set ns.out = ns.out + [{'action': prefix ~ t.id, 'title': '✓ ' ~ t.title[:30]}] %}{% endfor %}
+            {{ ns.out }}

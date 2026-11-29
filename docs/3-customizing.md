@@ -26,11 +26,16 @@ Open the **Family** dashboard → top right **✎ (Edit dashboard)**.
 | **Color** | The accent color (default: Orbit green). |
 | **Weather in the header** | A weather entity for temperature and conditions in the header. |
 | **Devices on the “Home” tab** | Empty: heating, blinds and temperatures are found automatically. If you pick devices, exactly these appear in this order – also lights, switches, scenes etc. |
+| **Look** | **Bubble** (default): soft, rounded tiles, the tabs in a floating bar at the bottom, windows slide up from below. **Classic**: tabs at the top, windows in the middle. |
 | **Area colors like in the app** | On (default): every tab has its color from the app – calendar blue, shopping orange, recipes red … Off: everything in the one color above. |
 | **Light or dark** | Like Home Assistant, always light or always dark – e.g. a dark kitchen tablet while the rest stays light. |
 | **Text size** | Normal, large or extra large – for reading from across the kitchen. |
 | **Background** | Orbit (light/dark), transparent (your Home Assistant theme shows through) or your own image (enter its address, e.g. `/local/kitchen.jpg`). |
 | **Night mode** | Between “Night from” and “Night until” (default 22–6) the screen turns dark with a big clock, running timers, the next event and the bins for tomorrow. A tap wakes it for two minutes. |
+| **Mornings/evenings** | On (default): “Good morning” from 5 to 10 o’clock, “For tomorrow” from 17 to 23 o’clock at the top of “Today”. |
+| **Kids view for** | First names of the children – their view shows big tiles and a star when done. |
+| **Screensaver after … minutes** | After so many minutes without a touch: your photos, a big clock, timers and the next event (0 = off). A tap wakes it; a finished timer too. |
+| **Photos from Media** | A folder from **Media** in Home Assistant, e.g. `media-source://media_source/local/photos`. Put the photos into `/media/photos` (“Samba share” or “File editor” add-on, or Media → Upload). Subfolders count too; up to 300 photos, shuffled, a new one every 20 seconds. Without a folder the screensaver shows a calm green background. |
 
 <img src="images/dark.webp" width="800" alt="Always dark with larger text">
 
@@ -95,7 +100,7 @@ per card.
 type: custom:orbit-family-card
 tabs: [today, tasks, calendar, shopping, recipes, meals, timer, home]   # tabs and their order
 start_tab: today
-today: [hints, events, tasks, done, shopping, meals, status, timers, points, waste]   # sections on "Today"
+today: [hints, daypart, people, events, tasks, done, shopping, meals, status, timers, points, waste]   # sections on "Today"
 show_header: true
 show_clock: true
 title: Kitchen
@@ -109,6 +114,11 @@ background_image: /local/kitchen.jpg
 night_mode: true
 night_start: 22
 night_end: 6
+look: bubble           # bubble | classic
+daypart: true          # good morning / for tomorrow
+kids: [Mia, Emil]      # big tiles for these first names
+screensaver: 5         # minutes, 0 = off
+screensaver_media: media-source://media_source/local/photos
 home:
   - sensor.living_room_temperature
   - climate.living_room

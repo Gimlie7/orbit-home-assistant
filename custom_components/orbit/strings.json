@@ -1,26 +1,45 @@
 {
   "config": {
     "step": {
-      "user": {
-        "title": "Orbit",
-        "description": "Create the access key in the Orbit app: Settings → Family → Advanced → Home Assistant. The server address is shown there too.",
-        "data": {
-          "api_key": "Access key",
-          "url": "Server address"
-        }
-      },
       "reauth_confirm": {
         "title": "New access key",
         "description": "The key was revoked or is no longer valid. Create a new one in the Orbit app.",
         "data": {
           "api_key": "Access key"
         }
+      },
+      "user": {
+        "title": "Connect Orbit",
+        "description": "The easiest way is a code from the Orbit app.",
+        "menu_options": {
+          "pair": "With a code from the app (recommended)",
+          "key": "With an access key"
+        }
+      },
+      "pair": {
+        "title": "Code from the Orbit app",
+        "description": "In the Orbit app: Settings → Family → Advanced → Home Assistant → “Connect with a code”. The code is valid for 10 minutes. {error}",
+        "data": {
+          "code": "Code (e.g. ABCD-2345)",
+          "name": "Name in the app (e.g. Kitchen tablet)",
+          "url": "Server address"
+        }
+      },
+      "key": {
+        "title": "Access key",
+        "description": "Create the access key in the Orbit app: Settings → Family → Advanced → Home Assistant. The server address is shown there too.",
+        "data": {
+          "api_key": "Access key",
+          "url": "Server address"
+        }
       }
     },
     "error": {
       "invalid_auth": "Access key invalid or revoked.",
       "cannot_connect": "Cannot reach Orbit — check the address and internet connection.",
-      "wrong_family": "This key belongs to a different group or person."
+      "wrong_family": "This key belongs to a different group or person.",
+      "invalid_code": "The code is wrong or has expired — please create a new one in the app.",
+      "pair_failed": "Connecting didn't work: {error}"
     },
     "abort": {
       "already_configured": "This group is already set up.",
@@ -189,6 +208,60 @@
           "description": "Names of the people who get the notification (empty: everyone)."
         }
       }
+    },
+    "get_tasks": {
+      "name": "Get tasks",
+      "description": "Returns open tasks — e.g. for a notification with a “Done” button or an announcement.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Group",
+          "description": "Only needed with several Orbit groups."
+        },
+        "person": {
+          "name": "Person",
+          "description": "Name in Orbit or person in Home Assistant (empty: everyone)."
+        },
+        "day": {
+          "name": "When",
+          "description": "today, tomorrow, overdue, today_and_overdue or all."
+        }
+      }
+    },
+    "briefing": {
+      "name": "Daily briefing",
+      "description": "The day as a sentence (events, tasks, bins, meal) — to be read out with Piper.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Group",
+          "description": "Only needed with several Orbit groups."
+        },
+        "day": {
+          "name": "Day",
+          "description": "today or tomorrow."
+        },
+        "language": {
+          "name": "Language",
+          "description": "de or en (empty: like Home Assistant)."
+        }
+      }
+    },
+    "set_status": {
+      "name": "Set status",
+      "description": "Sets the home status in Orbit (🏠 home, 🚶 out, ⏰ back later).",
+      "fields": {
+        "config_entry_id": {
+          "name": "Group",
+          "description": "Only needed with several Orbit groups."
+        },
+        "person": {
+          "name": "Person",
+          "description": "Name in Orbit or person in Home Assistant."
+        },
+        "status": {
+          "name": "Status",
+          "description": "home, away, late or none."
+        }
+      }
     }
   },
   "options": {
@@ -202,9 +275,36 @@
           "night_end": "Night ends (hour)",
           "away_slow": "Check less often when nobody is home",
           "slow_minutes": "Then check every … minutes",
-          "voice": "Voice commands for Assist (“What's on today?”, “What does Mia have to do?” …)"
+          "voice": "Voice commands for Assist (“What's on today?”, “What does Mia have to do?” …)",
+          "presence_sync": "Set the Orbit status from presence (comes home → 🏠, leaves → 🚶)"
         }
+      },
+      "people": {
+        "title": "Who is who?",
+        "description": "Match everyone in Orbit with their person in Home Assistant. Then “Who is where?” shows the phone’s presence, voice commands know the names, and Home Assistant can set the Orbit status when someone comes or goes. Leave empty: no match."
       }
+    }
+  },
+  "issues": {
+    "unreachable": {
+      "title": "Orbit can't be reached",
+      "description": "Home Assistant hasn't reached Orbit ({name}) since {since}. Usually the internet is down or the router is stuck. Ticking off and adding things on the tablet is kept and sent once Orbit answers again. This notice then disappears by itself."
+    },
+    "old_timer_blueprint": {
+      "title": "Delete the old Orbit timer automation",
+      "description": "Since version 1.6 the Orbit integration understands timer sentences itself. The automation from the old “Orbit voice timer” blueprint would start every timer twice: {automations}. Please delete it under Settings → Automations & scenes."
+    }
+  },
+  "device_automation": {
+    "trigger_type": {
+      "task_completed": "Task done",
+      "task_added": "New task",
+      "item_added": "Something put on a list",
+      "item_checked": "Something ticked off a list",
+      "timer_started": "Timer started",
+      "timer_finished": "Timer finished",
+      "status_changed": "Someone changed their status (home, out …)",
+      "wall_post": "New pinboard message"
     }
   }
 }

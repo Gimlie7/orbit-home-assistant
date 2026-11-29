@@ -12,8 +12,9 @@ from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.storage import Store
 
-from .api import OrbitError
-from .const import DOMAIN
+from .actions import QUEUEABLE, run_action
+from .api import OrbitConnectionError, OrbitError
+from .const import CONF_PRESENCE_SYNC, DEFAULT_PRESENCE_SYNC, DOMAIN
 from .coordinator import OrbitCoordinator
 
 RECIPE_LIST_SECONDS = 10 * 60
@@ -69,6 +70,13 @@ def ws_subscribe(hass: HomeAssistant, connection: websocket_api.ActiveConnection
                     "entry_id": coordinator.config_entry.entry_id,
                     "state": coordinator.data,
                     "error": None if coordinator.last_update_success else str(coordinator.last_exception or ""),
+                    # 1.7.0: Stand von wann, wartende Änderungen, Orbit-Mitglied → Person (für „Wer ist wo?“).
+                    "updated_at": coordinator.last_success.isoformat() if coordinator.last_success else None,
+                    "pending": len(coordinator.pending),
+                    "people": coordinator.people(),
+                    "presence_sync": bool(
+                        coordinator.config_entry.options.get(CONF_PRESENCE_SYNC, DEFAULT_PRESENCE_SYNC)
+                    ),
                 },
             )
         )
@@ -94,6 +102,7 @@ ACTIONS = vol.In(
         "recipe_to_list",
         "create_event",
         "update_event",
+        "set_status",
         "refresh",
     ]
 )
@@ -111,47 +120,16 @@ ACTIONS = vol.In(
 async def ws_action(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     try:
         coordinator = _coordinator(hass, msg.get("entry_id"))
-        client = coordinator.client
-        d = msg["data"]
         action = msg["action"]
-        result: dict[str, Any] = {}
-        if action == "complete_task":
-            result = await client.complete_task(d["task_id"], d.get("by"))
-        elif action == "reopen_task":
-            result = await client.reopen_task(d["task_id"])
-        elif action == "create_task":
-            result = await client.create_task({k: v for k, v in d.items() if v not in (None, "")})
-        elif action == "update_task":
-            result = await client.update_task(d["task_id"], {k: v for k, v in d.items() if k != "task_id"})
-        elif action == "toggle_subtask":
-            result = await client.toggle_subtask(d["task_id"], d["subtask_id"], bool(d.get("done", True)))
-        elif action == "add_item":
-            result = await client.add_item(d["list_id"], d["name"], d.get("quantity"))
-        elif action == "update_item":
-            result = await client.update_item(d["list_id"], d["item_id"], {k: v for k, v in d.items() if k not in ("list_id", "item_id")})
-        elif action == "delete_item":
-            result = await client.delete_item(d["list_id"], d["item_id"])
-        elif action == "start_timer":
-            notify = [str(x) for x in d.get("notify") or [] if x]
-            result = await client.start_timer(int(d["seconds"]), d.get("label") or "", d.get("emoji") or "⏲️", notify)
-        elif action == "extend_timer":
-            result = await client.extend_timer(d["timer_id"], int(d.get("seconds") or 60))
-        elif action == "delete_timer":
-            result = await client.delete_timer(d["timer_id"])
-        elif action == "create_event":
-            payload = {"title": d["title"], "start": d["start"]}
-            if d.get("end"):
-                payload["end"] = d["end"]
-            if d.get("all_day") is not None:
-                payload["allDay"] = bool(d["all_day"])
-            result = await client.create_event(payload)
-        elif action == "update_event":
-            payload = {k: d[k] for k in ("title", "start", "end", "location", "description") if k in d}
-            if "all_day" in d:
-                payload["allDay"] = bool(d["all_day"])
-            result = await client.update_event(d["event_id"], payload)
-        elif action == "recipe_to_list":
-            result = await client.recipe_to_list(d["recipe_id"], d["list_id"], d.get("servings"))
+        try:
+            result = await run_action(coordinator.client, action, msg["data"])
+        except OrbitConnectionError:
+            if action not in QUEUEABLE:
+                raise
+            # Internet weg: merken und später nachschicken — am Tablet ist es gleich abgehakt.
+            await coordinator.queue(action, msg["data"])
+            connection.send_result(msg["id"], {"queued": True})
+            return
         await coordinator.refresh_now()
         connection.send_result(msg["id"], result)
     except KeyError as err:

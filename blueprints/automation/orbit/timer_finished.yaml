@@ -1,0 +1,90 @@
+blueprint:
+  name: Orbit – Timer finished → light and announcement
+  description: >-
+    When an Orbit kitchen timer runs out (started in the app, on the tablet or by voice), let lights blink and
+    optionally announce it on voice speakers – e.g. “The pasta timer is done.”
+  domain: automation
+  source_url: https://github.com/Gimlie7/orbit-home-assistant/blob/main/blueprints/automation/orbit/timer_finished.yaml
+  input:
+    lights:
+      name: Lights that blink
+      description: Kitchen light, LED strip … (empty = none)
+      default: []
+      selector:
+        entity:
+          domain: light
+          multiple: true
+    flashes:
+      name: How often
+      default: 3
+      selector:
+        number:
+          min: 1
+          max: 10
+          mode: slider
+    satellites:
+      name: Announce on (voice speakers)
+      description: Home Assistant Voice or other Assist satellites (empty = no announcement)
+      default: []
+      selector:
+        entity:
+          domain: assist_satellite
+          multiple: true
+    message:
+      name: Announcement
+      description: "{{ label }} is the timer name (e.g. Pasta), empty for a timer without a name."
+      default: "{% if label %}{{ label }} timer is done.{% else %}The timer is done.{% endif %}"
+      selector:
+        text:
+          multiline: true
+
+mode: queued
+max: 5
+
+variables:
+  lights: !input lights
+  flashes: !input flashes
+  satellites: !input satellites
+  label: "{{ trigger.event.data.label | default('') }}"
+
+triggers:
+  - trigger: event
+    event_type: orbit_event
+    event_data:
+      type: timer_finished
+
+actions:
+  - parallel:
+      - if:
+          - condition: template
+            value_template: "{{ satellites | count > 0 }}"
+        then:
+          - action: assist_satellite.announce
+            target:
+              entity_id: !input satellites
+            data:
+              message: !input message
+      - if:
+          - condition: template
+            value_template: "{{ lights | count > 0 }}"
+        then:
+          - action: scene.create
+            data:
+              scene_id: orbit_timer_before
+              snapshot_entities: "{{ lights }}"
+          - repeat:
+              count: "{{ flashes | int }}"
+              sequence:
+                - action: light.turn_on
+                  target:
+                    entity_id: "{{ lights }}"
+                  data:
+                    brightness_pct: 100
+                - delay: 0.6
+                - action: light.turn_off
+                  target:
+                    entity_id: "{{ lights }}"
+                - delay: 0.5
+          - action: scene.turn_on
+            target:
+              entity_id: scene.orbit_timer_before

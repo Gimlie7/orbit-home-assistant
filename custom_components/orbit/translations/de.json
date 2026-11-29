@@ -1,26 +1,45 @@
 {
   "config": {
     "step": {
-      "user": {
-        "title": "Orbit",
-        "description": "Den Zugangsschlüssel legst du in der Orbit-App an: Einstellungen → Familie → Erweitert → Home Assistant. Die Server-Adresse steht dort auch.",
-        "data": {
-          "api_key": "Zugangsschlüssel",
-          "url": "Server-Adresse"
-        }
-      },
       "reauth_confirm": {
         "title": "Neuer Zugangsschlüssel",
         "description": "Der Schlüssel wurde widerrufen oder gilt nicht mehr. Leg in der Orbit-App einen neuen an.",
         "data": {
           "api_key": "Zugangsschlüssel"
         }
+      },
+      "user": {
+        "title": "Orbit verbinden",
+        "description": "Am einfachsten mit einem Code aus der Orbit-App.",
+        "menu_options": {
+          "pair": "Mit Code aus der App (empfohlen)",
+          "key": "Mit Zugangsschlüssel"
+        }
+      },
+      "pair": {
+        "title": "Code aus der Orbit-App",
+        "description": "In der Orbit-App: Einstellungen → Familie → Erweitert → Home Assistant → „Mit Code verbinden“. Der Code gilt 10 Minuten. {error}",
+        "data": {
+          "code": "Code (z. B. ABCD-2345)",
+          "name": "Name in der App (z. B. Küchen-Tablet)",
+          "url": "Server-Adresse"
+        }
+      },
+      "key": {
+        "title": "Zugangsschlüssel",
+        "description": "Den Zugangsschlüssel legst du in der Orbit-App an: Einstellungen → Familie → Erweitert → Home Assistant. Die Server-Adresse steht dort auch.",
+        "data": {
+          "api_key": "Zugangsschlüssel",
+          "url": "Server-Adresse"
+        }
       }
     },
     "error": {
       "invalid_auth": "Zugangsschlüssel ungültig oder widerrufen.",
       "cannot_connect": "Orbit ist nicht erreichbar — Adresse und Internet prüfen.",
-      "wrong_family": "Dieser Schlüssel gehört zu einer anderen Gruppe oder Person."
+      "wrong_family": "Dieser Schlüssel gehört zu einer anderen Gruppe oder Person.",
+      "invalid_code": "Der Code stimmt nicht oder ist abgelaufen — bitte in der App einen neuen erzeugen.",
+      "pair_failed": "Verbinden hat nicht geklappt: {error}"
     },
     "abort": {
       "already_configured": "Diese Gruppe ist schon eingerichtet.",
@@ -189,6 +208,60 @@
           "description": "Namen der Personen, die die Nachricht bekommen (leer: alle)."
         }
       }
+    },
+    "get_tasks": {
+      "name": "Aufgaben abfragen",
+      "description": "Liefert offene Aufgaben — z. B. für eine Benachrichtigung mit „Erledigt“-Knopf oder eine Ansage.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Gruppe",
+          "description": "Nur nötig bei mehreren Orbit-Gruppen."
+        },
+        "person": {
+          "name": "Person",
+          "description": "Name in Orbit oder Person in Home Assistant (leer: alle)."
+        },
+        "day": {
+          "name": "Wann",
+          "description": "today, tomorrow, overdue, today_and_overdue oder all."
+        }
+      }
+    },
+    "briefing": {
+      "name": "Tagesansage",
+      "description": "Der Tag als Satz (Termine, Aufgaben, Müll, Essen) — zum Vorlesen mit Piper.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Gruppe",
+          "description": "Nur nötig bei mehreren Orbit-Gruppen."
+        },
+        "day": {
+          "name": "Tag",
+          "description": "today oder tomorrow."
+        },
+        "language": {
+          "name": "Sprache",
+          "description": "de oder en (leer: wie Home Assistant)."
+        }
+      }
+    },
+    "set_status": {
+      "name": "Status setzen",
+      "description": "Setzt den Zuhause-Status in Orbit (🏠 zu Hause, 🚶 unterwegs, ⏰ kommt später).",
+      "fields": {
+        "config_entry_id": {
+          "name": "Gruppe",
+          "description": "Nur nötig bei mehreren Orbit-Gruppen."
+        },
+        "person": {
+          "name": "Person",
+          "description": "Name in Orbit oder Person in Home Assistant."
+        },
+        "status": {
+          "name": "Status",
+          "description": "home, away, late oder none."
+        }
+      }
     }
   },
   "options": {
@@ -202,9 +275,36 @@
           "night_end": "Nacht endet (Uhr)",
           "away_slow": "Seltener nachsehen, wenn niemand zu Hause ist",
           "slow_minutes": "Dann alle … Minuten",
-          "voice": "Sprachbefehle für Assist („Was steht heute an?“, „Was muss Mia machen?“ …)"
+          "voice": "Sprachbefehle für Assist („Was steht heute an?“, „Was muss Mia machen?“ …)",
+          "presence_sync": "Orbit-Status aus der Ortung setzen (kommt heim → 🏠, geht → 🚶)"
         }
+      },
+      "people": {
+        "title": "Wer ist wer?",
+        "description": "Ordne jedem in Orbit die Person in Home Assistant zu. Dann zeigt „Wer ist wo?“ die Ortung vom Handy, Sprachbefehle verstehen die Namen, und auf Wunsch setzt Home Assistant den Orbit-Status beim Kommen und Gehen. Leer lassen: keine Zuordnung."
       }
+    }
+  },
+  "issues": {
+    "unreachable": {
+      "title": "Orbit ist nicht erreichbar",
+      "description": "Home Assistant erreicht Orbit ({name}) seit {since} Uhr nicht mehr. Meist ist das Internet weg oder der Router hängt. Abhaken und Eintragen am Tablet werden gemerkt und nachgeschickt, sobald Orbit wieder antwortet. Der Hinweis verschwindet dann von selbst."
+    },
+    "old_timer_blueprint": {
+      "title": "Alte Orbit-Timer-Automation löschen",
+      "description": "Seit Version 1.6 versteht die Orbit-Integration Timer-Sätze selbst. Die Automation aus der alten Vorlage „Orbit voice timer“ startet sonst jeden Timer doppelt: {automations}. Bitte unter Einstellungen → Automationen & Szenen löschen."
+    }
+  },
+  "device_automation": {
+    "trigger_type": {
+      "task_completed": "Aufgabe erledigt",
+      "task_added": "Neue Aufgabe",
+      "item_added": "Etwas auf eine Liste gesetzt",
+      "item_checked": "Etwas auf einer Liste abgehakt",
+      "timer_started": "Timer gestartet",
+      "timer_finished": "Timer abgelaufen",
+      "status_changed": "Jemand hat seinen Status geändert (zu Hause, unterwegs …)",
+      "wall_post": "Neue Nachricht auf der Pinnwand"
     }
   }
 }

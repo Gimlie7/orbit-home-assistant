@@ -19,6 +19,8 @@ The integration brings the sentences along (English and German); nothing to set 
 | “Mark take out the rubbish done by Paul” / „Müll rausbringen ist erledigt, das war Paul“ | “Done: take out the rubbish. Points for Paul.” |
 | “Start pasta timer for 10 minutes” / „Starte Nudel-Timer für zehn Minuten“ (also *a timer for half an hour*) | “Pasta timer running: 10 minutes.” |
 | “How long is left?” / „Stoppe alle Timer“ | |
+| “We need milk” / „Setz Milch auf den Wocheneinkauf“ / „Brot ist alle“ | “Milk is now on Weekly shopping.” |
+| “Paul is out” / „Mia ist zu Hause“ / „Emil kommt später“ | “Okay, Paul is out.” – sets the status in Orbit |
 
 The names of your family, lists and open tasks are part of the sentences – the integration keeps them up to date
 when something changes in Orbit. Tasks with several people ask “Who did it?” if you don’t say a name.
@@ -41,9 +43,14 @@ Switch the voice commands off under **Settings → Devices & services → Orbit 
 
 Speech-to-Phrase learns new names automatically; after adding a new person or list give it a minute.
 
-**Limits of Speech-to-Phrase:** it cannot recognise words it has never seen – for example any item you want to put
-on the shopping list or the name of a new dish. Lists, people, open tasks and the usual timer names (pasta, eggs,
-pizza, tea, rice …) work. For free speech use Whisper on a stronger computer or Home Assistant Cloud.
+**Shopping by voice:** once a day the integration fetches the items your family buys (the 300 most frequent from
+the last 90 days and from your lists) and adds them to the sentences. So Speech-to-Phrase understands “We need milk”
+or „Setz Hafermilch auf die Drogerie“ – the item goes to the list you name, otherwise to the shopping list. Something
+you have never bought before: add it once in the app or on the tablet; from the next day it works by voice too.
+
+**Limits of Speech-to-Phrase:** it cannot recognise words it has never seen – a brand-new item or the name of a new
+dish. Lists, people, open tasks, your usual items and the usual timer names (pasta, eggs, pizza, tea, rice …) work.
+For free speech use Whisper on a stronger computer or Home Assistant Cloud.
 
 Adding items to a list works with Home Assistant’s own sentences: every Orbit list has its name as a voice alias, the
 first shopping list also “Shopping list” / „Einkaufsliste“ – “Add milk to Weekly shopping”.

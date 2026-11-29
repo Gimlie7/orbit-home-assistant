@@ -1,5 +1,37 @@
 # 2 · Using it
 
+**Getting around:** the tabs sit in a floating bar at the bottom (the active one shows its name). Windows – a task,
+an item, a recipe – slide up from below; tap outside or **Close** to go back. Prefer tabs at the top? Choose
+**Look → Classic** in the dashboard settings ([3 · Customizing](3-customizing.md)).
+
+<img src="images/sheet.webp" width="800" alt="A task window sliding up from below"> <img src="images/phone.webp" width="220" alt="On a phone with the bar at the bottom">
+
+## Who does what? – everyone their own view
+
+At the top of “Today” everyone has a bubble with what is due **today** (✓ when nothing is left) and, in red, how many
+are **overdue**. Tap a person – or a face under “Who is where?” – for **their view**:
+
+* their tasks for today, overdue (the newest five, “Show all” for the rest), without a date and tomorrow,
+* their events and what they have done today,
+* **🏠 Home · 🚶 Out · ⏰ Back later** – set their status in Orbit with one tap.
+
+Ticking off here never asks “Who did it?” – it is this person, with points.
+
+<img src="images/person.webp" width="800" alt="Paul's view with status buttons and his tasks">
+
+**Children** (enter their first names under **Kids view** in the settings) get big tiles instead of a list: one tap
+on the circle, a star pops up, done. They see today first and at most twelve tiles.
+
+<img src="images/kids.webp" width="800" alt="Kids view with big tiles">
+
+## Mornings and evenings
+
+From 5 to 10 o’clock “Today” starts with **☀️ Good morning**: weather, today’s events, the bins going out, what’s
+for dinner and the tasks due. From 17 to 23 o’clock it shows **🌙 For tomorrow** instead – so you can prepare in the
+evening. In between it stays out of the way. Switch it off under **Mornings/evenings** in the settings.
+
+<img src="images/morning.webp" width="390" alt="Good morning"> <img src="images/evening.webp" width="390" alt="For tomorrow">
+
 The family dashboard is meant for the **whole family** – for example on a tablet in the kitchen. It is not tied to
 a person: whoever ticks something off picks themselves. At the top you see the family name, date, weather and clock,
 below that the tabs.
@@ -166,3 +198,10 @@ The dashboard finds heating, blinds and temperature sensors by itself; choose ex
 The card follows the language of Home Assistant (English or German).
 
 Next: [3 · Customizing](3-customizing.md)
+
+## Without internet
+
+If the internet is down, the tablet keeps showing the last state with a note “Offline · as of 14:32”. **Ticking off
+tasks and items and adding items still work**: they show right away with ⏳ and are sent to Orbit as soon as it can
+be reached again (“2 changes waiting for Orbit”). Changes older than a day are dropped. Timers, events and the like
+need a connection.

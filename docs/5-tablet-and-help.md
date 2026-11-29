@@ -13,6 +13,8 @@
 * **Sound:** tap anywhere on the page once so the timer chime can play (browsers only allow sound after a touch).
 * **At night:** switch on the **night mode** in the dashboard settings – dark screen, big clock, timers, next event
   and bins for tomorrow. Or let Fully Kiosk turn the screen off.
+* **During the day:** the **screensaver** shows your photos with a big clock after a few minutes without a touch
+  ([3 · Customizing](3-customizing.md)) – nicer than a list nobody looks at.
 
 ## How often Home Assistant checks
 
@@ -35,6 +37,18 @@ night hours and how many minutes to wait.
 The action `orbit.refresh` fetches the latest state right away at any time.
 
 ## Frequently asked questions
+
+**A notice “Orbit can't be reached” under Settings → Repairs.**
+Home Assistant hasn’t reached Orbit for 30 minutes – usually the internet or the router. Ticking off on the tablet
+is kept and sent later; the notice disappears by itself once Orbit answers.
+
+**A notice “Delete the old Orbit timer automation”.**
+Since 1.6 the integration understands timer sentences itself. Delete the automation made from the old “Orbit voice
+timer” blueprint, otherwise every timer starts twice.
+
+**Something doesn't work and you want to report it.**
+Settings → Devices & services → Orbit → ⋮ → **Download diagnostics**. The file contains numbers and settings only –
+no key, no names, no tasks.
 
 **“Family” does not appear in the sidebar.**
 Restart Home Assistant after installing, then reload the page with Ctrl + F5. If a dashboard with the address

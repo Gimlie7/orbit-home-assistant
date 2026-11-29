@@ -1,0 +1,93 @@
+blueprint:
+  name: Orbit – Bins go out tomorrow → reminder in the evening
+  description: >-
+    In the evening before a bin collection: a notification to the phone (with whose turn it is), optionally an
+    announcement on voice speakers and a light in a color – so nobody forgets to put the bin out.
+  domain: automation
+  source_url: https://github.com/Gimlie7/orbit-home-assistant/blob/main/blueprints/automation/orbit/waste_evening.yaml
+  input:
+    waste_sensor:
+      name: Orbit “Next bin collection” sensor
+      selector:
+        entity:
+          integration: orbit
+          domain: sensor
+          device_class: date
+    time:
+      name: When
+      default: "19:00:00"
+      selector:
+        time:
+    notify_devices:
+      name: Phones (Home Assistant app)
+      default: []
+      selector:
+        device:
+          integration: mobile_app
+          multiple: true
+    satellites:
+      name: Announce on (voice speakers)
+      default: []
+      selector:
+        entity:
+          domain: assist_satellite
+          multiple: true
+    light:
+      name: Light as a reminder (optional)
+      description: Turns on in orange until midnight – e.g. a lamp in the hall.
+      default: []
+      selector:
+        entity:
+          domain: light
+          multiple: true
+
+mode: single
+
+variables:
+  waste_sensor: !input waste_sensor
+  notify_devices: !input notify_devices
+  satellites: !input satellites
+  light: !input light
+  bins: >-
+    {{ (state_attr(waste_sensor, 'bins') or []) | selectattr('days', 'eq', 1) | list }}
+  text: >-
+    {% set ns = namespace(parts=[]) %}
+    {% for b in bins %}{% set ns.parts = ns.parts + [b.name ~ (' (' ~ b.who ~ ')' if b.who else '')] %}{% endfor %}
+    {{ 'Tomorrow: ' ~ ns.parts | join(', ') ~ ' – please put it out tonight.' }}
+
+triggers:
+  - trigger: time
+    at: !input time
+
+conditions:
+  - condition: template
+    value_template: "{{ bins | count > 0 }}"
+
+actions:
+  - repeat:
+      for_each: "{{ notify_devices }}"
+      sequence:
+        - domain: mobile_app
+          type: notify
+          device_id: "{{ repeat.item }}"
+          title: "🗑️ {{ bins | map(attribute='emoji') | select | join(' ') }} Bin collection"
+          message: "{{ text }}"
+  - if:
+      - condition: template
+        value_template: "{{ satellites | count > 0 }}"
+    then:
+      - action: assist_satellite.announce
+        target:
+          entity_id: !input satellites
+        data:
+          message: "{{ text }}"
+  - if:
+      - condition: template
+        value_template: "{{ light | count > 0 }}"
+    then:
+      - action: light.turn_on
+        target:
+          entity_id: !input light
+        data:
+          color_name: orange
+          brightness_pct: 60

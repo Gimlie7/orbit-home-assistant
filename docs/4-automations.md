@@ -30,9 +30,46 @@ integration was added; the German equivalents are shown in brackets.
 | `orbit.complete_task` | `task` (title or id), optional `by` (who did it) |
 | `orbit.add_event` | `title`, `start`, optional `end`, `all_day`, `location`, `description` |
 | `orbit.start_timer` | `minutes`, optional `label` (e.g. pasta), `emoji`, `notify` (names; empty: everyone) |
+| `orbit.get_tasks` | optional `person` (name or `person.…`), `day` (`today`, `tomorrow`, `overdue`, `today_and_overdue`, `all`) → response `tasks`, `count`, `titles` |
+| `orbit.briefing` | `day` (`today`/`tomorrow`), optional `language` → response `text`, e.g. “Today: 9:00 dentist. 3 tasks: … Dinner is lasagne.” |
+| `orbit.set_status` | `person`, `status` (`home`, `away`, `late`, `none`) |
 | `orbit.refresh` | fetches the latest state immediately |
 
 Lists work with the standard Home Assistant actions: `todo.add_item`, `todo.update_item`, `todo.remove_item`.
+
+## Triggers without YAML
+
+In the automation editor choose **+ Add trigger → Device → your Orbit group** and pick what should happen:
+
+| Trigger | Details in `trigger.event.data` |
+|---|---|
+| Task done | `title`, `by` (who), `points` |
+| New task | `title`, `due`, `assignees` |
+| Something put on a list | `list`, `item`, `quantity` |
+| Something ticked off a list | `list`, `item` |
+| Timer started | `label`, `emoji`, `minutes`, `ends_at` |
+| Timer finished | `label`, `emoji`, `minutes`, `notify` (who gets the message) |
+| Someone changed their status | `member`, `status` (`home`/`away`/`late`/empty), `old_status` |
+| New pinboard message | `author`, `text` |
+
+Behind them is the event `orbit_event` with a `type` (`task_completed`, `task_added`, `item_added`, `item_checked`,
+`timer_started`, `timer_finished`, `status_changed`, `wall_post`) – usable in YAML as an event trigger too. Changes
+from the app arrive within 30 seconds (at night and when nobody is home within the slow interval); “Timer finished”
+comes to the second.
+
+## Ready-made blueprints
+
+Import with one click, then **Create automation** and fill in the fields:
+
+| Blueprint | What it does | |
+|---|---|---|
+| **Timer finished → light and announcement** | Lights blink, voice speakers say “Pasta timer is done.” | [![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FGimlie7%2Forbit-home-assistant%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Forbit%2Ftimer_finished.yaml) |
+| **Bins go out tomorrow → reminder** | In the evening: phone notification with whose turn it is, announcement, a lamp in orange | [![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FGimlie7%2Forbit-home-assistant%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Forbit%2Fwaste_evening.yaml) |
+| **Everyone left → what is still open** | When the last person has left: what is still due today | [![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FGimlie7%2Forbit-home-assistant%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Forbit%2Fnobody_home_tasks.yaml) |
+| **Morning briefing by voice** | Every morning a speaker reads out the day (with Piper, local) | [![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FGimlie7%2Forbit-home-assistant%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Forbit%2Fmorning_briefing.yaml) |
+| **Task reminder with “Done” buttons** | A person gets their tasks on the phone; ✓ ticks them off in Orbit with points, the notification updates | [![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FGimlie7%2Forbit-home-assistant%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Forbit%2Ftask_reminder.yaml) |
+
+The “Done” buttons need the Home Assistant app on the phone. Create one automation per person.
 
 ## Voice with Assist
 

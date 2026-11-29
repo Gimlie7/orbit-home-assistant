@@ -1,0 +1,61 @@
+blueprint:
+  name: Orbit – Everyone left → what is still open today
+  description: >-
+    When the last person has left home, send a notification with the tasks still open today (and how many are
+    overdue) – handy before school or work. Uses the zone “Home”.
+  domain: automation
+  source_url: https://github.com/Gimlie7/orbit-home-assistant/blob/main/blueprints/automation/orbit/nobody_home_tasks.yaml
+  input:
+    notify_devices:
+      name: Phones (Home Assistant app)
+      selector:
+        device:
+          integration: mobile_app
+          multiple: true
+    minutes:
+      name: Wait (minutes nobody is home)
+      default: 5
+      selector:
+        number:
+          min: 1
+          max: 60
+    only_before:
+      name: Only before
+      description: Later in the day no reminder.
+      default: "12:00:00"
+      selector:
+        time:
+
+mode: single
+
+variables:
+  notify_devices: !input notify_devices
+
+triggers:
+  - trigger: numeric_state
+    entity_id: zone.home
+    below: 1
+    for:
+      minutes: !input minutes
+
+conditions:
+  - condition: time
+    before: !input only_before
+
+actions:
+  - action: orbit.get_tasks
+    data:
+      day: today_and_overdue
+    response_variable: open
+  - condition: template
+    value_template: "{{ open.count > 0 }}"
+  - repeat:
+      for_each: "{{ notify_devices }}"
+      sequence:
+        - domain: mobile_app
+          type: notify
+          device_id: "{{ repeat.item }}"
+          title: "Still open today: {{ open.count }}"
+          message: >-
+            {{ (open.tasks | rejectattr('overdue') | map(attribute='title') | list)[:5] | join(', ') or '—' }}
+            {% set late = open.tasks | selectattr('overdue') | list | count %}{% if late %} · {{ late }} overdue{% endif %}

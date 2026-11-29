@@ -7,6 +7,7 @@ Abhaken und Eintragen laufen über die Orbit-Schnittstelle genau wie in der App 
 from __future__ import annotations
 
 import logging
+from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
@@ -18,7 +19,10 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.start import async_at_started
+from homeassistant.util import dt as dt_util
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 
@@ -33,6 +37,9 @@ from .const import (
     SERVICE_COMPLETE_TASK,
     SERVICE_REFRESH,
     SERVICE_START_TIMER,
+    SERVICE_GET_TASKS,
+    SERVICE_BRIEFING,
+    SERVICE_SET_STATUS,
     CONF_VOICE,
     DEFAULT_VOICE,
 )
@@ -75,6 +82,27 @@ ADD_EVENT_SCHEMA = vol.Schema(
     }
 )
 REFRESH_SCHEMA = vol.Schema({vol.Optional(ATTR_ENTRY): cv.string})
+GET_TASKS_SCHEMA = vol.Schema(
+    {
+        vol.Optional(ATTR_ENTRY): cv.string,
+        vol.Optional("person"): cv.string,
+        vol.Optional("day", default="today"): vol.In(["today", "tomorrow", "overdue", "today_and_overdue", "all"]),
+    }
+)
+BRIEFING_SCHEMA = vol.Schema(
+    {
+        vol.Optional(ATTR_ENTRY): cv.string,
+        vol.Optional("day", default="today"): vol.In(["today", "tomorrow"]),
+        vol.Optional("language"): vol.In(["de", "en"]),
+    }
+)
+SET_STATUS_SCHEMA = vol.Schema(
+    {
+        vol.Optional(ATTR_ENTRY): cv.string,
+        vol.Required("person"): cv.string,
+        vol.Required("status"): vol.In(["home", "away", "late", "none"]),
+    }
+)
 START_TIMER_SCHEMA = vol.Schema(
     {
         vol.Optional(ATTR_ENTRY): cv.string,
@@ -210,12 +238,97 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     hass.services.async_register(
         DOMAIN, SERVICE_START_TIMER, start_timer, schema=START_TIMER_SCHEMA, supports_response=SupportsResponse.OPTIONAL
     )
+
+    async def get_tasks(call: ServiceCall) -> dict[str, Any]:
+        """Offene Aufgaben (für Benachrichtigungen mit „Erledigt“-Knopf, Ansagen, Vorlagen)."""
+        coordinator = coordinator_for(call)
+        who = member(coordinator, call.data.get("person"))
+        today = dt_util.now().date()
+        tomorrow = (today + timedelta(days=1)).isoformat()
+        day = call.data.get("day", "today")
+        out = []
+        for t in (coordinator.data or {}).get("tasks") or []:
+            if t.get("status") == "done" or t.get("notYetDue"):
+                continue
+            if who and t.get("assignees") and who not in t["assignees"]:
+                continue
+            due = t.get("dueDay")
+            keep = {
+                "today": due == today.isoformat(),
+                "tomorrow": due == tomorrow,
+                "overdue": bool(due) and due < today.isoformat(),
+                "today_and_overdue": bool(due) and due <= today.isoformat(),
+                "all": True,
+            }[day]
+            if keep:
+                out.append({
+                    "id": t["id"], "title": t.get("title") or "", "due": due, "points": t.get("points") or 0,
+                    "assignees": list(t.get("assigneeNames") or []), "overdue": bool(due) and due < today.isoformat(),
+                })
+        out.sort(key=lambda t: (t["due"] or "9999", t["title"]))
+        return {"tasks": out, "count": len(out), "titles": [t["title"] for t in out]}
+
+    async def briefing(call: ServiceCall) -> dict[str, Any]:
+        """Der Tag als Satz — für eine Morgen-Ansage über Piper („Heute: 3 Aufgaben … Zu essen gibt es …“)."""
+        from .voice import OrbitVoice
+
+        coordinator = coordinator_for(call)
+        lang = call.data.get("language") or ("de" if str(hass.config.language).startswith("de") else "en")
+        word = {"today": ("heute", "today"), "tomorrow": ("morgen", "tomorrow")}[call.data.get("day", "today")]
+        text = await OrbitVoice(hass, coordinator)._a_day(word[0] if lang == "de" else word[1], lang)
+        return {"text": text}
+
+    async def set_status(call: ServiceCall) -> dict[str, Any]:
+        coordinator = coordinator_for(call)
+        who = member(coordinator, call.data["person"])
+        status = None if call.data["status"] == "none" else call.data["status"]
+        try:
+            result = await coordinator.client.set_status(who, status)
+        except OrbitError as err:
+            raise HomeAssistantError(str(err)) from err
+        await coordinator.refresh_now()
+        return {"changed": bool(result.get("changed"))}
+
+    hass.services.async_register(
+        DOMAIN, SERVICE_GET_TASKS, get_tasks, schema=GET_TASKS_SCHEMA, supports_response=SupportsResponse.ONLY
+    )
+    hass.services.async_register(
+        DOMAIN, SERVICE_BRIEFING, briefing, schema=BRIEFING_SCHEMA, supports_response=SupportsResponse.ONLY
+    )
+    hass.services.async_register(
+        DOMAIN, SERVICE_SET_STATUS, set_status, schema=SET_STATUS_SCHEMA, supports_response=SupportsResponse.OPTIONAL
+    )
+    async_at_started(hass, _check_old_blueprint)
     return True
+
+
+async def _check_old_blueprint(hass: HomeAssistant) -> None:
+    """Die Timer-Vorlage aus 1.5 ist seit 1.6 überflüssig (die Integration versteht Timer selbst) — sonst laufen
+    zwei Timer. Hinweis unter „Reparaturen“, solange noch eine Automation daraus besteht."""
+    try:
+        from homeassistant.components.automation import automations_with_blueprint
+
+        found = automations_with_blueprint(hass, "orbit/voice_timer.yaml")
+    except Exception:  # noqa: BLE001 — ohne Automationen kein Hinweis
+        found = []
+    if found:
+        ir.async_create_issue(
+            hass,
+            DOMAIN,
+            "old_timer_blueprint",
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key="old_timer_blueprint",
+            translation_placeholders={"automations": ", ".join(found)},
+        )
+    else:
+        ir.async_delete_issue(hass, DOMAIN, "old_timer_blueprint")
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: OrbitConfigEntry) -> bool:
     client = OrbitClient(async_get_clientsession(hass), entry.data[CONF_URL], entry.data[CONF_API_KEY])
     coordinator = OrbitCoordinator(hass, entry, client)
+    await coordinator.async_load_pending()
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
     coordinator.async_start_watching()
@@ -256,4 +369,5 @@ def _start_voice(hass: HomeAssistant, entry: OrbitConfigEntry, coordinator: Orbi
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: OrbitConfigEntry) -> bool:
+    ir.async_delete_issue(hass, DOMAIN, f"unreachable_{entry.entry_id}")
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)

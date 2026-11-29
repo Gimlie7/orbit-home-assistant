@@ -1,0 +1,104 @@
+blueprint:
+  name: Orbit – Morning briefing by voice
+  description: >-
+    Every morning a speaker reads out the day: events, tasks, bins and what's for dinner – e.g. “Today: 9:00
+    dentist. 3 tasks: … Paper goes out (Clara). Dinner is lasagne.” Locally with Piper, also on a Raspberry Pi.
+  domain: automation
+  source_url: https://github.com/Gimlie7/orbit-home-assistant/blob/main/blueprints/automation/orbit/morning_briefing.yaml
+  input:
+    time:
+      name: When
+      default: "07:00:00"
+      selector:
+        time:
+    weekdays:
+      name: On these days
+      default: [mon, tue, wed, thu, fri]
+      selector:
+        select:
+          multiple: true
+          options:
+            - { label: Monday, value: mon }
+            - { label: Tuesday, value: tue }
+            - { label: Wednesday, value: wed }
+            - { label: Thursday, value: thu }
+            - { label: Friday, value: fri }
+            - { label: Saturday, value: sat }
+            - { label: Sunday, value: sun }
+    satellites:
+      name: Voice speakers (Home Assistant Voice, Assist satellites)
+      default: []
+      selector:
+        entity:
+          domain: assist_satellite
+          multiple: true
+    tts:
+      name: Or a text-to-speech service (e.g. Piper) …
+      default: ""
+      selector:
+        entity:
+          domain: tts
+    media_players:
+      name: … on these media players
+      default: []
+      selector:
+        entity:
+          domain: media_player
+          multiple: true
+    only_home:
+      name: Only when someone is home
+      default: true
+      selector:
+        boolean:
+    language:
+      name: Language
+      default: de
+      selector:
+        select:
+          options:
+            - { label: Deutsch, value: de }
+            - { label: English, value: en }
+
+mode: single
+
+variables:
+  satellites: !input satellites
+  tts_entity: !input tts
+  media_players: !input media_players
+  only_home: !input only_home
+
+triggers:
+  - trigger: time
+    at: !input time
+
+conditions:
+  - condition: time
+    weekday: !input weekdays
+  - condition: template
+    value_template: "{{ not only_home or (states('zone.home') | int(0)) > 0 }}"
+
+actions:
+  - action: orbit.briefing
+    data:
+      day: today
+      language: !input language
+    response_variable: briefing
+  - if:
+      - condition: template
+        value_template: "{{ satellites | count > 0 }}"
+    then:
+      - action: assist_satellite.announce
+        target:
+          entity_id: !input satellites
+        data:
+          message: "{{ briefing.text }}"
+  - if:
+      - condition: template
+        value_template: "{{ tts_entity != '' and media_players | count > 0 }}"
+    then:
+      - action: tts.speak
+        target:
+          entity_id: "{{ tts_entity }}"
+        data:
+          media_player_entity_id: "{{ media_players }}"
+          message: "{{ briefing.text }}"

@@ -105,3 +105,62 @@ start_timer:
       selector:
         text:
           multiple: true
+get_tasks:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: orbit
+    person:
+      example: Mia
+      selector:
+        text:
+    day:
+      default: today
+      selector:
+        select:
+          options:
+            - today
+            - tomorrow
+            - overdue
+            - today_and_overdue
+            - all
+briefing:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: orbit
+    day:
+      default: today
+      selector:
+        select:
+          options:
+            - today
+            - tomorrow
+    language:
+      selector:
+        select:
+          options:
+            - de
+            - en
+set_status:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: orbit
+    person:
+      required: true
+      example: Mia
+      selector:
+        text:
+    status:
+      required: true
+      selector:
+        select:
+          options:
+            - home
+            - away
+            - late
+            - none

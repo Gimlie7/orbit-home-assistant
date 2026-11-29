@@ -31,6 +31,18 @@ DEFAULT_SLOW_MINUTES = 5
 CONF_VOICE = "voice"
 DEFAULT_VOICE = True
 
+# Personen (1.7.0): Orbit-Mitglied → Person in Home Assistant (Konfigurieren → Personen). Ohne Angabe wird über den
+# Vornamen zugeordnet. Mit „Status aus der Ortung“ setzt Home Assistant den Orbit-Status beim Kommen und Gehen.
+CONF_PEOPLE = "people"
+CONF_PRESENCE_SYNC = "presence_sync"
+DEFAULT_PRESENCE_SYNC = False
+
+# Den Wortschatz für Einkauf per Sprache (Artikel der Familie) einmal am Tag holen.
+VOCABULARY_SECONDS = 24 * 60 * 60
+
+# Nach so vielen Minuten ohne Verbindung erscheint ein Hinweis unter „Reparaturen“.
+UNREACHABLE_MINUTES = 30
+
 # Tätigkeiten-Listen zeigen, was höchstens so viele Tage voraus fällig ist.
 TASK_LOOKAHEAD_DAYS = 7
 
@@ -42,3 +54,6 @@ SERVICE_COMPLETE_TASK = "complete_task"
 SERVICE_ADD_EVENT = "add_event"
 SERVICE_REFRESH = "refresh"
 SERVICE_START_TIMER = "start_timer"
+SERVICE_GET_TASKS = "get_tasks"
+SERVICE_BRIEFING = "briefing"
+SERVICE_SET_STATUS = "set_status"

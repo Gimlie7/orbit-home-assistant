@@ -1,7 +1,14 @@
 {
   "domain": "orbit",
   "name": "Orbit",
-  "codeowners": [],
+  "after_dependencies": [
+    "automation",
+    "conversation",
+    "person"
+  ],
+  "codeowners": [
+    "@Gimlie7"
+  ],
   "config_flow": true,
   "dependencies": [
     "frontend",
@@ -13,8 +20,5 @@
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/Gimlie7/orbit-home-assistant/issues",
   "requirements": [],
-  "version": "1.6.0",
-  "after_dependencies": [
-    "conversation"
-  ]
+  "version": "1.7.0"
 }
