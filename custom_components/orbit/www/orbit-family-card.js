@@ -18,7 +18,8 @@
  *   tabs: [today, tasks, calendar, shopping, recipes, timer, home]   # welche Reiter, in welcher Reihenfolge
  *   start_tab: today
  *   today: [hints, daypart, people, events, tasks, …]   # Bereiche auf „Heute“
- *   look: bubble           # bubble (Standard: Leiste unten, Fenster von unten, runde Kacheln) | classic
+ *   look: bubble           # bubble (Standard: Leiste oben mittig, Fenster von unten, runde Kacheln) | classic
+ *   nav: top               # Leiste beim Bubble-Aussehen: top (oben mittig, Standard) | bottom (schwebend unten)
  *   kids: [Mia, Emil]      # Kinder-Ansicht (große Kacheln) für diese Personen
  *   daypart: true          # morgens „Guten Morgen“, abends „Für morgen“
  *   screensaver: 5         # nach so vielen Minuten ohne Berührung: Fotos + Uhr (0 = aus)
@@ -33,7 +34,7 @@
  * `strategy: { type: custom:orbit }` (baut die Seite „Familie“ von selbst).
  */
 
-const VERSION = '1.7.0';
+const VERSION = '1.7.1';
 
 const DE = {
   today: 'Heute', tasks: 'Aufgaben', calendar: 'Kalender', shopping: 'Einkauf', recipes: 'Rezepte', timer: 'Timer',
@@ -237,6 +238,11 @@ class OrbitFamilyCard extends HTMLElement {
   /** Aussehen: „bubble“ (Standard seit 1.7) oder „classic“ (Reiter oben, Fenster in der Mitte). */
   get _bubble() {
     return this._config.look !== 'classic';
+  }
+
+  /** Bubble-Leiste oben mittig (Standard seit 1.7.1) — unten nur, wenn „nav: bottom“ gewählt ist. */
+  get _navBottom() {
+    return this._bubble && this._config.nav === 'bottom';
   }
 
   /** Bereichsfarben wie in der App (Standard an; aus: alles in der einen Farbe). */
@@ -1338,13 +1344,16 @@ class OrbitFamilyCard extends HTMLElement {
     const weather = w ? `<span class="weather">${esc(w.attributes.temperature ?? '')}${esc(w.attributes.temperature_unit || '°')} · ${esc(this._hass.formatEntityState ? this._hass.formatEntityState(w) : w.state)}</span>` : '';
     const icons = Object.fromEntries(TABS);
     const tabColor = (k) => (this._areaColors && AREA_COLORS[k] ? `style="--o-green:${AREA_COLORS[k]}"` : '');
-    const tabs = this._tabs.length > 1 && !this._bubble ? this._tabBar() : '';
+    const tabs = this._tabs.length > 1 && !this._navBottom ? this._tabBar() : '';
     if (!this._showHeader) return `<header class="top bare">${tabs}</header>`;
     const name = this._config.title || (s ? s.family.name : 'Orbit');
     const clock = this._config.show_clock === false ? '' : `<div class="clock" data-clock>${esc(now.toLocaleTimeString(this._locale(), { hour: '2-digit', minute: '2-digit' }))}</div>`;
+    const brand = `<div class="brand"><div class="family">${esc(name)}</div>
+        <div class="date">${esc(now.toLocaleDateString(this._locale(), { weekday: 'long', day: 'numeric', month: 'long' }))} ${weather}</div></div>`;
+    // Bubble: Familienname links, Leiste oben in der Mitte, große Uhr rechts — die Leiste bleibt immer an derselben Stelle.
+    if (this._bubble && !this._navBottom) return `<header class="top nav-top">${brand}${tabs}${clock || '<div></div>'}</header>`;
     return `<header class="top">
-      <div class="brand"><div class="family">${esc(name)}</div>
-        <div class="date">${esc(now.toLocaleDateString(this._locale(), { weekday: 'long', day: 'numeric', month: 'long' }))} ${weather}</div></div>
+      ${brand}
       ${clock}${tabs}
     </header>`;
   }
@@ -1353,7 +1362,7 @@ class OrbitFamilyCard extends HTMLElement {
     const icons = Object.fromEntries(TABS);
     const tabColor = (k) => (this._areaColors && AREA_COLORS[k] ? `style="--o-green:${AREA_COLORS[k]}"` : '');
     const active = this._ui.person ? null : this._ui.tab;
-    return `<nav class="tabs ${this._bubble ? 'dock' : ''}">${this._tabs.map((k) => `<button class="tab ${active === k ? 'on' : ''}" ${tabColor(k)} data-act="tab" data-tab="${k}" aria-label="${esc(this.t(k))}"><ha-icon icon="${icons[k]}"></ha-icon><span>${esc(this.t(k))}</span></button>`).join('')}</nav>`;
+    return `<nav class="tabs ${this._bubble ? (this._navBottom ? 'dock' : 'dock top') : ''}">${this._tabs.map((k) => `<button class="tab ${active === k ? 'on' : ''}" ${tabColor(k)} data-act="tab" data-tab="${k}" aria-label="${esc(this.t(k))}"><ha-icon icon="${icons[k]}"></ha-icon><span>${esc(this.t(k))}</span></button>`).join('')}</nav>`;
   }
 
   _renderHeaderOnly() {
@@ -1398,12 +1407,12 @@ class OrbitFamilyCard extends HTMLElement {
       bgImage ? `background-image:url('${esc(bgImage)}')` : '',
     ].filter(Boolean).join(';');
     this._nightNow = this._isNight();
-    root.innerHTML = `<style>${STYLE}</style><ha-card class="orbit ${dark ? 'dark' : ''} ${this._bubble ? 'bubble' : ''} ${this.constructor.fixedTab ? 'single' : ''} bg-${esc(bg)}" ${cardStyle ? `style="${cardStyle}"` : ''}>
+    root.innerHTML = `<style>${STYLE}</style><ha-card class="orbit ${dark ? 'dark' : ''} ${this._bubble ? 'bubble' : ''} ${this._navBottom ? 'nav-bottom' : ''} ${this.constructor.fixedTab ? 'single' : ''} bg-${esc(bg)}" ${cardStyle ? `style="${cardStyle}"` : ''}>
       <div class="zoom" style="zoom:${zoom}">
       ${this._header()}
       ${this._stale || this._pending ? `<div class="banner">${this._stale ? esc(this.t('stale')) : ''}${this._stale && this._updatedAt ? ` · ${esc(this.t('as_of'))} ${esc(this._fmtTime(this._updatedAt))}` : ''}${this._pending ? `${this._stale ? ' · ' : ''}⏳ ${this._pending} ${esc(this.t('pending_n'))}` : ''}</div>` : ''}
       <main ${area ? `style="--o-green:${area};--o-green-soft:color-mix(in srgb, ${area} 16%, var(--o-surface))"` : ''}>${body}</main>
-      ${this._bubble && this._tabs.length > 1 ? this._tabBar() : ''}</div>${this._sheet()}
+      ${this._navBottom && this._tabs.length > 1 ? this._tabBar() : ''}</div>${this._sheet()}
       ${this._nightNow ? this._nightScreen() : this._saverOn ? this._saverScreen() : ''}
       ${this._celebrate && this._celebrate.until > Date.now() ? `<div class="celebrate" aria-live="polite"><div class="cel-star">⭐</div><div class="cel-text">${esc(this._celebrate.text)}</div></div>` : ''}
       ${this._ui.toast ? `<div class="toast ${this._ui.toast.bad ? 'bad' : ''}">${esc(this._ui.toast.text)}</div>` : ''}
@@ -1946,7 +1955,18 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .orbit.bubble { border-radius: 32px; padding-bottom: 0; overflow: clip; }
 .orbit.bubble .top { padding-bottom: 4px; }
 .orbit.bubble .brand { background: var(--o-surface); box-shadow: var(--o-shadow); border-radius: 28px; padding: 12px 20px; justify-self: start; }
-.orbit.bubble .clock { background: var(--o-surface); box-shadow: var(--o-shadow); border-radius: 999px; padding: 10px 22px; }
+.orbit.bubble .clock { background: var(--o-surface); box-shadow: var(--o-shadow); border-radius: 999px; padding: 12px 28px; font-size: clamp(2rem, 4.6vw, 3.6rem); white-space: nowrap; }
+.top.nav-top { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-areas: "brand nav clock"; align-items: center; }
+.top.nav-top .brand { grid-area: brand; justify-self: start; }
+.top.nav-top .tabs { grid-area: nav; justify-self: center; }
+.top.nav-top .clock { grid-area: clock; justify-self: end; }
+.tabs.dock.top { position: static; margin: 0; }
+.top.bare .tabs.dock.top { margin: 0 auto; }
+@media (max-width: 1200px) {
+  .top.nav-top { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "brand clock" "nav nav"; }
+}
+/* Genug Platz: alle Reiter mit Namen (Leiste in eigener Zeile, oder sehr breiter Bildschirm). */
+@media (min-width: 601px) and (max-width: 1200px), (min-width: 1700px) { .tabs.dock.top .tab span { display: inline; } .tabs.dock.top .tab { padding: 10px 16px; } }
 .orbit.bubble .panel { border-radius: 30px; padding: 18px 18px 14px; }
 .orbit.bubble .panel.flat { padding: 0; }
 .orbit.bubble h3 { font-size: 1.2rem; }
@@ -1959,7 +1979,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .orbit.bubble .timer { border-radius: 26px; }
 .orbit.bubble .recipe { border-radius: 28px; }
 .orbit.bubble .cal-cell, .orbit.bubble .cal-wday { border-radius: 20px; }
-.orbit.bubble main { padding-bottom: 104px; }
+.orbit.bubble.nav-bottom main { padding-bottom: 104px; }
 .orbit.bubble.single main { padding-bottom: 0; }
 .tabs.dock { position: sticky; bottom: 14px; z-index: 4; margin: -86px auto 14px; width: max-content; max-width: calc(100% - 28px);
   padding: 8px; gap: 4px; border-radius: 999px; background: color-mix(in srgb, var(--o-surface) 82%, transparent);
@@ -1977,7 +1997,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 @keyframes slideup { from { transform: translate(-50%, 100%); } to { transform: translate(-50%, 0); } }
 @keyframes fade { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .orbit.bubble .sheet, .orbit.bubble .scrim { animation: none; } }
-@media (max-width: 600px) { .tabs.dock { padding: 5px; gap: 0; max-width: calc(100% - 12px); } .tabs.dock .tab { padding: 8px 7px; min-height: 46px; } .tabs.dock .tab ha-icon { --mdc-icon-size: 23px; } .tabs.dock .tab.on span { display: none; } .tabs.dock .tab.on { padding: 8px 12px; } }
+@media (max-width: 600px) { .orbit.bubble .clock { font-size: 1.9rem; padding: 10px 16px; } .orbit.bubble .brand { padding: 10px 14px; } .tabs.dock { padding: 5px; gap: 0; max-width: calc(100% - 12px); } .tabs.dock .tab { padding: 8px 7px; min-height: 46px; } .tabs.dock .tab ha-icon { --mdc-icon-size: 23px; } .tabs.dock .tab.on span { display: none; } .tabs.dock .tab.on { padding: 8px 12px; } }
 .people-strip { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
 .person-chip { border: 0; background: var(--o-surface); box-shadow: var(--o-shadow); border-radius: 20px; padding: 10px 14px;
   display: grid; justify-items: center; gap: 4px; min-width: 96px; font-weight: 800; }
@@ -2232,7 +2252,7 @@ const EDITOR_LABELS = {
     theme: 'Hell oder dunkel', area_colors: 'Bereichsfarben wie in der App', font_scale: 'Schriftgröße',
     background: 'Hintergrund', background_image: 'Bild-Adresse (bei „Eigenes Bild“)', night_mode: 'Nachtmodus (gedimmt, Uhr groß)',
     night_start: 'Nacht ab (Uhr)', night_end: 'Nacht bis (Uhr)',
-    look: 'Aussehen', kids: 'Kinder-Ansicht für (Vornamen)', daypart: 'Morgens „Guten Morgen“, abends „Für morgen“',
+    look: 'Aussehen', nav: 'Leiste (Bubble)', kids: 'Kinder-Ansicht für (Vornamen)', daypart: 'Morgens „Guten Morgen“, abends „Für morgen“',
     screensaver: 'Bildschirmschoner nach … Minuten (0 = aus)', screensaver_media: 'Fotos aus Medien (z. B. media-source://media_source/local/fotos)',
   },
   en: {
@@ -2242,19 +2262,21 @@ const EDITOR_LABELS = {
     theme: 'Light or dark', area_colors: 'Area colors like in the app', font_scale: 'Text size',
     background: 'Background', background_image: 'Image address (for “Own image”)', night_mode: 'Night mode (dimmed, big clock)',
     night_start: 'Night from (hour)', night_end: 'Night until (hour)',
-    look: 'Look', kids: 'Kids view for (first names)', daypart: 'Mornings “Good morning”, evenings “For tomorrow”',
+    look: 'Look', nav: 'Bar (bubble)', kids: 'Kids view for (first names)', daypart: 'Mornings “Good morning”, evenings “For tomorrow”',
     screensaver: 'Screensaver after … minutes (0 = off)', screensaver_media: 'Photos from Media (e.g. media-source://media_source/local/photos)',
   },
 };
 const CHOICES = {
   de: {
-    look: [{ value: 'bubble', label: 'Bubble – Leiste unten, Fenster von unten' }, { value: 'classic', label: 'Klassisch – Reiter oben' }],
+    look: [{ value: 'bubble', label: 'Bubble – runde Kacheln, Fenster von unten' }, { value: 'classic', label: 'Klassisch – Reiter oben links' }],
+    nav: [{ value: 'top', label: 'Oben in der Mitte' }, { value: 'bottom', label: 'Schwebend unten' }],
     theme: [{ value: 'auto', label: 'Wie Home Assistant' }, { value: 'light', label: 'Immer hell' }, { value: 'dark', label: 'Immer dunkel' }],
     font_scale: [{ value: 'normal', label: 'Normal' }, { value: 'large', label: 'Groß' }, { value: 'xlarge', label: 'Sehr groß' }],
     background: [{ value: 'default', label: 'Orbit (hell/dunkel)' }, { value: 'transparent', label: 'Durchsichtig' }, { value: 'image', label: 'Eigenes Bild' }],
   },
   en: {
-    look: [{ value: 'bubble', label: 'Bubble – bar at the bottom, sheets from below' }, { value: 'classic', label: 'Classic – tabs at the top' }],
+    look: [{ value: 'bubble', label: 'Bubble – rounded tiles, sheets from below' }, { value: 'classic', label: 'Classic – tabs at the top left' }],
+    nav: [{ value: 'top', label: 'Top centre' }, { value: 'bottom', label: 'Floating at the bottom' }],
     theme: [{ value: 'auto', label: 'Like Home Assistant' }, { value: 'light', label: 'Always light' }, { value: 'dark', label: 'Always dark' }],
     font_scale: [{ value: 'normal', label: 'Normal' }, { value: 'large', label: 'Large' }, { value: 'xlarge', label: 'Extra large' }],
     background: [{ value: 'default', label: 'Orbit (light/dark)' }, { value: 'transparent', label: 'Transparent' }, { value: 'image', label: 'Own image' }],
@@ -2297,6 +2319,7 @@ class OrbitFamilyCardEditor extends HTMLElement {
       { name: 'accent', selector: { color_rgb: {} } },
       { name: 'weather', selector: { entity: { domain: 'weather' } } },
       { name: 'look', selector: { select: { mode: 'dropdown', options: CHOICES[lang].look } } },
+      { name: 'nav', selector: { select: { mode: 'dropdown', options: CHOICES[lang].nav } } },
       { name: 'area_colors', selector: { boolean: {} } },
       { name: 'theme', selector: { select: { mode: 'dropdown', options: CHOICES[lang].theme } } },
       { name: 'font_scale', selector: { select: { mode: 'dropdown', options: CHOICES[lang].font_scale } } },
@@ -2329,7 +2352,7 @@ class OrbitFamilyCardEditor extends HTMLElement {
       this.appendChild(this._form);
     }
     const data = {
-      show_header: !this.single, show_clock: true, look: 'bubble', area_colors: true, theme: 'auto', font_scale: 'normal', background: 'default',
+      show_header: !this.single, show_clock: true, look: 'bubble', nav: 'top', area_colors: true, theme: 'auto', font_scale: 'normal', background: 'default',
       night_mode: false, night_start: 22, night_end: 6, daypart: true, screensaver: 0, ...this._config,
     };
     if (!data.tabs && !this.single) data.tabs = TABS.map(([k]) => k);

@@ -26,7 +26,8 @@ Open the **Family** dashboard → top right **✎ (Edit dashboard)**.
 | **Color** | The accent color (default: Orbit green). |
 | **Weather in the header** | A weather entity for temperature and conditions in the header. |
 | **Devices on the “Home” tab** | Empty: heating, blinds and temperatures are found automatically. If you pick devices, exactly these appear in this order – also lights, switches, scenes etc. |
-| **Look** | **Bubble** (default): soft, rounded tiles, the tabs in a floating bar at the bottom, windows slide up from below. **Classic**: tabs at the top, windows in the middle. |
+| **Look** | **Bubble** (default): soft, rounded tiles, windows slide up from below. **Classic**: tabs at the top left, windows in the middle. |
+| **Bar (bubble)** | **Top centre** (default): the tabs between family name and clock. **Floating at the bottom**: a bar that stays at the bottom edge while scrolling. |
 | **Area colors like in the app** | On (default): every tab has its color from the app – calendar blue, shopping orange, recipes red … Off: everything in the one color above. |
 | **Light or dark** | Like Home Assistant, always light or always dark – e.g. a dark kitchen tablet while the rest stays light. |
 | **Text size** | Normal, large or extra large – for reading from across the kitchen. |
@@ -115,6 +116,7 @@ night_mode: true
 night_start: 22
 night_end: 6
 look: bubble           # bubble | classic
+nav: top               # top | bottom (bubble bar)
 daypart: true          # good morning / for tomorrow
 kids: [Mia, Emil]      # big tiles for these first names
 screensaver: 5         # minutes, 0 = off

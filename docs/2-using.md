@@ -1,8 +1,10 @@
 # 2 · Using it
 
-**Getting around:** the tabs sit in a floating bar at the bottom (the active one shows its name). Windows – a task,
-an item, a recipe – slide up from below; tap outside or **Close** to go back. Prefer tabs at the top? Choose
-**Look → Classic** in the dashboard settings ([3 · Customizing](3-customizing.md)).
+**Getting around:** the tabs sit in a bar at the top in the middle, between the family name and the big clock – always
+in the same place, however much is shown below. On narrower screens the bar gets its own row under the clock, on a
+phone it shows only the symbols. Windows – a task, an item, a recipe – slide up from below; tap outside or **Close**
+to go back. Prefer the bar floating at the bottom or the old tabs? Choose **Bar** or **Look** in the dashboard
+settings ([3 · Customizing](3-customizing.md)).
 
 <img src="images/sheet.webp" width="800" alt="A task window sliding up from below"> <img src="images/phone.webp" width="220" alt="On a phone with the bar at the bottom">
 

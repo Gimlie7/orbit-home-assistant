@@ -14,7 +14,7 @@ settings – you create in the Orbit app; it shows up on the tablet within secon
   birthdays, timers), who is where and the pinboard, tasks filtered by person and day with “Who did it?”, a calendar
   with month, week and day, shopping with amounts, recipes with a cooking mode, the meal plan, timers and your devices
   (heating, blinds, lights).
-* **Made for the kitchen tablet** – soft, rounded look with a floating bar at the bottom and windows that slide up,
+* **Made for the kitchen tablet** – soft, rounded look with the tabs in a bar at the top centre, a big clock and windows that slide up,
   area colors like in the app, light or dark, larger text, your own background, a night mode with a big clock and a
   screensaver with your photos.
 * **Everyone their own view** – tap a person: their day, their status, tick off without “Who did it?”. Children get
