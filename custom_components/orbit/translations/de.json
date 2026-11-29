@@ -292,7 +292,7 @@
     },
     "old_timer_blueprint": {
       "title": "Alte Orbit-Timer-Automation löschen",
-      "description": "Seit Version 1.6 versteht die Orbit-Integration Timer-Sätze selbst. Die Automation aus der alten Vorlage „Orbit voice timer“ startet sonst jeden Timer doppelt: {automations}. Bitte unter Einstellungen → Automationen & Szenen löschen."
+      "description": "Seit Version 0.4 versteht die Orbit-Integration Timer-Sätze selbst. Die Automation aus der alten Vorlage „Orbit voice timer“ startet sonst jeden Timer doppelt: {automations}. Bitte unter Einstellungen → Automationen & Szenen löschen."
     }
   },
   "device_automation": {

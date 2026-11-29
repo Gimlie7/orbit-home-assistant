@@ -1,5 +1,5 @@
 # Family screen with the Orbit family card (tablet in landscape).
-# Since 1.2 the integration creates the "Family" dashboard by itself — you only need this example if you want to
+# Since 0.1 the integration creates the "Family" dashboard by itself — you only need this example if you want to
 # build it by hand. Even shorter: in the raw configuration editor just
 #   strategy:
 #     type: custom:orbit

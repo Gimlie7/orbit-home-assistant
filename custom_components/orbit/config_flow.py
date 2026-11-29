@@ -1,4 +1,4 @@
-"""Einrichten: Kopplungscode aus der Orbit-App (seit 1.7.0) oder Zugangsschlüssel (Einstellungen → Familie → Erweitert → Home Assistant)."""
+"""Einrichten: Kopplungscode aus der Orbit-App (seit 0.5.0) oder Zugangsschlüssel (Einstellungen → Familie → Erweitert → Home Assistant)."""
 
 from __future__ import annotations
 

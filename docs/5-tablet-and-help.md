@@ -43,7 +43,7 @@ Home Assistant hasn’t reached Orbit for 30 minutes – usually the internet or
 is kept and sent later; the notice disappears by itself once Orbit answers.
 
 **A notice “Delete the old Orbit timer automation”.**
-Since 1.6 the integration understands timer sentences itself. Delete the automation made from the old “Orbit voice
+Since 0.4 the integration understands timer sentences itself. Delete the automation made from the old “Orbit voice
 timer” blueprint, otherwise every timer starts twice.
 
 **Something doesn't work and you want to report it.**

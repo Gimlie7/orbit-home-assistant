@@ -4,7 +4,7 @@ Nachts (Standard 0–5 Uhr) und wenn niemand zu Hause ist, wird nur alle paar Mi
 heißt: Es gibt Personen mit Ortung (Home-Assistant-App, Router …) und keine davon ist zu Hause. Ohne Ortung bleibt
 es beim normalen Takt. Kommt jemand heim oder endet die Nacht, wird sofort nachgesehen.
 
-Seit 1.7.0 außerdem:
+Seit 0.5.0 außerdem:
 - Ereignisse für Automationen (events.py): Was sich zwischen zwei Ständen geändert hat, plus „Timer abgelaufen“.
 - Warteschlange (actions.py): Abhaken und Eintragen ohne Internet werden nachgeschickt.
 - Personen: Orbit-Mitglied ↔ Person in Home Assistant, auf Wunsch Orbit-Status aus der Ortung.
@@ -88,7 +88,7 @@ class OrbitCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # Warum gerade ruhig gefragt wird: None, "night" oder "away".
         self.quiet_reason: str | None = None
         self._unsubs: list[CALLBACK_TYPE] = []
-        # 1.7.0
+        # 0.5.0
         self.vocabulary: list[str] = []
         self._vocab_at = 0.0
         self.pending: list[dict[str, Any]] = []

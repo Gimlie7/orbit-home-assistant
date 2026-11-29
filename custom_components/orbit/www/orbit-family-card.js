@@ -34,7 +34,7 @@
  * `strategy: { type: custom:orbit }` (baut die Seite „Familie“ von selbst).
  */
 
-const VERSION = '1.7.1';
+const VERSION = '0.5.0';
 
 const DE = {
   today: 'Heute', tasks: 'Aufgaben', calendar: 'Kalender', shopping: 'Einkauf', recipes: 'Rezepte', timer: 'Timer',
@@ -235,12 +235,12 @@ class OrbitFamilyCard extends HTMLElement {
     this._render();
   }
 
-  /** Aussehen: „bubble“ (Standard seit 1.7) oder „classic“ (Reiter oben, Fenster in der Mitte). */
+  /** Aussehen: „bubble“ (Standard seit 0.5) oder „classic“ (Reiter oben, Fenster in der Mitte). */
   get _bubble() {
     return this._config.look !== 'classic';
   }
 
-  /** Bubble-Leiste oben mittig (Standard seit 1.7.1) — unten nur, wenn „nav: bottom“ gewählt ist. */
+  /** Bubble-Leiste oben mittig (Standard seit 0.5.0) — unten nur, wenn „nav: bottom“ gewählt ist. */
   get _navBottom() {
     return this._bubble && this._config.nav === 'bottom';
   }
@@ -1951,7 +1951,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   background: var(--o-surface); box-shadow: var(--o-shadow); font-weight: 700; white-space: nowrap; }
 .tab ha-icon { --mdc-icon-size: 22px; color: var(--o-green); }
 .tab.on { background: var(--o-green); color: var(--o-bg); }
-/* ---------- Bubble-Aussehen (Standard seit 1.7): weich, rund, Leiste unten, Fenster von unten ---------- */
+/* ---------- Bubble-Aussehen (Standard seit 0.5): weich, rund, Leiste unten, Fenster von unten ---------- */
 .orbit.bubble { border-radius: 32px; padding-bottom: 0; overflow: clip; }
 .orbit.bubble .top { padding-bottom: 4px; }
 .orbit.bubble .brand { background: var(--o-surface); box-shadow: var(--o-shadow); border-radius: 28px; padding: 12px 20px; justify-self: start; }

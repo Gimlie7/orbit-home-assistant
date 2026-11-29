@@ -11,7 +11,7 @@ CONF_URL = "url"
 DEFAULT_URL = "https://europe-west1-orbit-52477.cloudfunctions.net/homeApi"
 
 # Alle 30 Sekunden nur den Stempel fragen (billig); den ganzen Stand nur bei einer Änderung, zum neuen Tag und
-# sicherheitshalber alle 6 Stunden (seit 1.4.0 meldet der Stempel alles, was im Stand steht).
+# sicherheitshalber alle 6 Stunden (seit 0.2.0 meldet der Stempel alles, was im Stand steht).
 POLL_INTERVAL = timedelta(seconds=30)
 FULL_REFRESH_SECONDS = 6 * 60 * 60
 
@@ -31,7 +31,7 @@ DEFAULT_SLOW_MINUTES = 5
 CONF_VOICE = "voice"
 DEFAULT_VOICE = True
 
-# Personen (1.7.0): Orbit-Mitglied → Person in Home Assistant (Konfigurieren → Personen). Ohne Angabe wird über den
+# Personen (0.5.0): Orbit-Mitglied → Person in Home Assistant (Konfigurieren → Personen). Ohne Angabe wird über den
 # Vornamen zugeordnet. Mit „Status aus der Ortung“ setzt Home Assistant den Orbit-Status beim Kommen und Gehen.
 CONF_PEOPLE = "people"
 CONF_PRESENCE_SYNC = "presence_sync"

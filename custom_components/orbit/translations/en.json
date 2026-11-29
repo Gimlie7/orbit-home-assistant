@@ -292,7 +292,7 @@
     },
     "old_timer_blueprint": {
       "title": "Delete the old Orbit timer automation",
-      "description": "Since version 1.6 the Orbit integration understands timer sentences itself. The automation from the old “Orbit voice timer” blueprint would start every timer twice: {automations}. Please delete it under Settings → Automations & scenes."
+      "description": "Since version 0.4 the Orbit integration understands timer sentences itself. The automation from the old “Orbit voice timer” blueprint would start every timer twice: {automations}. Please delete it under Settings → Automations & scenes."
     }
   },
   "device_automation": {

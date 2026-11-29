@@ -136,7 +136,7 @@ class OrbitClient:
     async def update_event(self, event_id: str, payload: dict[str, Any]) -> dict[str, Any]:
         return await self._request("PATCH", f"/v1/events/{event_id}", json=payload)
 
-    # ---------------------------------------------------------------- 1.7.0
+    # ---------------------------------------------------------------- 0.5.0
 
     async def vocabulary(self) -> list[str]:
         """Die Artikel der Familie (häufigste zuerst) — für Einkauf per Sprache."""

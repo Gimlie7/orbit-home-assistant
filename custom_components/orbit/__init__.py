@@ -303,7 +303,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 
 async def _check_old_blueprint(hass: HomeAssistant) -> None:
-    """Die Timer-Vorlage aus 1.5 ist seit 1.6 überflüssig (die Integration versteht Timer selbst) — sonst laufen
+    """Die Timer-Vorlage aus 0.3 ist seit 0.4 überflüssig (die Integration versteht Timer selbst) — sonst laufen
     zwei Timer. Hinweis unter „Reparaturen“, solange noch eine Automation daraus besteht."""
     try:
         from homeassistant.components.automation import automations_with_blueprint

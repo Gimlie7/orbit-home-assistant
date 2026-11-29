@@ -70,7 +70,7 @@ def ws_subscribe(hass: HomeAssistant, connection: websocket_api.ActiveConnection
                     "entry_id": coordinator.config_entry.entry_id,
                     "state": coordinator.data,
                     "error": None if coordinator.last_update_success else str(coordinator.last_exception or ""),
-                    # 1.7.0: Stand von wann, wartende Änderungen, Orbit-Mitglied → Person (für „Wer ist wo?“).
+                    # 0.5.0: Stand von wann, wartende Änderungen, Orbit-Mitglied → Person (für „Wer ist wo?“).
                     "updated_at": coordinator.last_success.isoformat() if coordinator.last_success else None,
                     "pending": len(coordinator.pending),
                     "people": coordinator.people(),

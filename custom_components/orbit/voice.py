@@ -8,7 +8,7 @@ Speech-to-Phrase nicht versteht. Ändern sich die Namen, werden die Sätze neu a
 Alles läuft über EINEN Auslöser: Treffen mehrere Auslöser denselben Satz, liefen sonst alle (z. B. zwei Timer).
 Welche Frage gemeint ist, verrät das getroffene Satzmuster.
 
-Seit 1.7.0: Einkauf per Sprache mit den Artikeln, die die Familie kauft („Setz Milch auf den Wocheneinkauf“ — der
+Seit 0.5.0: Einkauf per Sprache mit den Artikeln, die die Familie kauft („Setz Milch auf den Wocheneinkauf“ — der
 Wortschatz kommt einmal am Tag von Orbit, höchstens 300 Wörter, damit es auf dem Pi schnell bleibt) und Status
 ansagen („Paul ist unterwegs“, „Mia kommt später“).
 """
@@ -652,7 +652,7 @@ class OrbitVoice:
         pts = f" Punkte für {first_name(by['name'])}." if match.get("points") and lang == "de" else (f" Points for {first_name(by['name'])}." if match.get("points") else "")
         return (f"Erledigt: {match['title']}." if lang == "de" else f"Done: {match['title']}.") + pts
 
-    # -------------------------------------------------------------- 1.7.0: Einkauf und Status
+    # -------------------------------------------------------------- 0.5.0: Einkauf und Status
 
     def _target_list(self, text: str) -> dict[str, Any] | None:
         t = f" {norm(text)} "
