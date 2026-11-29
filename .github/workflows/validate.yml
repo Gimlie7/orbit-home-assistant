@@ -22,5 +22,3 @@ jobs:
       - uses: hacs/action@main
         with:
           category: integration
-          # Until the icon is merged into home-assistant/brands (files in brands/custom_integrations/orbit).
-          ignore: brands
