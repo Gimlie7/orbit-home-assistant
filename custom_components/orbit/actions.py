@@ -62,10 +62,12 @@ async def run_action(client: OrbitClient, action: str, d: dict[str, Any]) -> dic
     if action == "set_status":
         return await client.set_status(d["member_id"], d.get("status"))
     if action == "adjust_pantry":
-        payload = {k: d[k] for k in ("delta", "set", "threshold", "to_list", "list_id") if d.get(k) is not None}
+        payload = {k: d[k] for k in ("delta", "set", "threshold", "to_list", "list_id", "pack_size") if d.get(k) is not None}
         return await client.adjust_pantry(d["item_id"], payload)
     if action == "pantry_to_list":
         return await client.pantry_to_list(d["item_id"], d.get("list_id"))
+    if action == "refill_med":
+        return await client.refill_med(d["med_id"], d.get("amount"))
     if action == "refresh":
         return {}
     raise KeyError(action)
