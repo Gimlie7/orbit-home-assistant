@@ -154,6 +154,25 @@ events from Outlook, Google or subscribed calendars.
 * **Tick off:** tap the row. It moves to “Ticked off” on the right – tap it there again if it was a mistake.
 * **✎** changes name and amount or deletes the item. **“Remove ticked items”** tidies up the list.
 
+## Stock
+
+The tab **Stock** shows what is at home – sorted into the same shelves as in the app: household, fridge, pantry,
+freezer. Items are created in the Orbit app; here you count them.
+
+* **− and +** count one piece (or one pack, if the item counts in packs in the app). The order stays the same while
+  you count – nothing jumps away.
+* **Running low:** an orange frame when only one is left or the minimum stock from the app is reached, a red frame
+  when it is used up. The chip **⚠ Running low** shows only those; on “Today” a hint like “📦 3 running low” leads
+  there.
+* **Put it on the shopping list?** When an item falls below its minimum stock or is used up, a window asks – pick the
+  list or **Later**. Items on a list show **🛒 on the list**.
+* **Bought:** tick it off on the shopping list (on the tablet or in the app) – the stock goes up by one pack again.
+* Weighed items (“500 g flour”) can’t be counted with − and + – change them in the app.
+* Search at the top finds items by name.
+
+To let an appliance count for you (dishwasher → −1 tab), see the blueprint **Appliance uses up stock** in
+[4 · Entities and automations](4-automations.md#ready-made-blueprints).
+
 ## Recipes
 
 <img src="images/recipes.webp" width="800" alt="Recipes with search and categories">

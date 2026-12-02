@@ -164,3 +164,63 @@ set_status:
             - away
             - late
             - none
+
+adjust_stock:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: orbit
+    item:
+      required: true
+      example: Spülmaschinentabs
+      selector:
+        text:
+    amount:
+      default: -1
+      selector:
+        number:
+          min: -100
+          max: 100
+          mode: box
+    set:
+      selector:
+        number:
+          min: 0
+          max: 9999
+          mode: box
+    threshold:
+      selector:
+        number:
+          min: 0
+          max: 9999
+          mode: box
+    to_list:
+      default: ask
+      selector:
+        select:
+          translation_key: to_list
+          options:
+            - ask
+            - auto
+            - never
+    list:
+      example: Wocheneinkauf
+      selector:
+        text:
+
+stock_to_list:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: orbit
+    item:
+      required: true
+      example: Spülmaschinentabs
+      selector:
+        text:
+    list:
+      example: Wocheneinkauf
+      selector:
+        text:

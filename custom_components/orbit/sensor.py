@@ -138,6 +138,18 @@ FIXED: tuple[FixedSensor, ...] = (
         icon="mdi:timer-outline",
     ),
     FixedSensor(
+        key="stock_low",
+        value=lambda d: sum(1 for p in d.get("pantry") or [] if p.get("low") or p.get("empty")),
+        attrs=lambda d: {
+            "items": [
+                {"name": p["name"], "quantity": p.get("quantity"), "empty": bool(p.get("empty")), "on_list": bool(p.get("onList"))}
+                for p in d.get("pantry") or []
+                if p.get("low") or p.get("empty")
+            ][:MAX_ATTR_ITEMS]
+        },
+        icon="mdi:package-variant",
+    ),
+    FixedSensor(
         key="events_today",
         value=lambda d: len(_events_today(d)),
         attrs=lambda d: {"events": [_event_line(e) for e in _events_today(d)[:MAX_ATTR_ITEMS]]},

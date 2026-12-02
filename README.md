@@ -12,22 +12,27 @@ settings – you create in the Orbit app; it shows up on the tablet within secon
 
 * **“Family” dashboard** – creates itself after setup and looks like the Orbit app: today with a hint bar (bins,
   birthdays, timers), who is where and the pinboard, tasks filtered by person and day with “Who did it?”, a calendar
-  with month, week and day, shopping with amounts, recipes with a cooking mode, the meal plan, timers and your devices
-  (heating, blinds, lights).
+  with month, week and day, shopping with amounts, the household and kitchen stock, recipes with a cooking mode, the
+  meal plan, timers and your devices (heating, blinds, lights).
 * **Made for the kitchen tablet** – soft, rounded look with the tabs in a bar at the top centre, a big clock and windows that slide up,
   area colors like in the app, light or dark, larger text, your own background, a night mode with a big clock and a
   screensaver with your photos.
 * **Everyone their own view** – tap a person: their day, their status, tick off without “Who did it?”. Children get
   big tiles and a star when they are done. Mornings show “Good morning”, evenings “For tomorrow”.
+* **Stock** – count kitchen and household items with big − and + buttons (dishwasher tabs, toilet paper, coffee …).
+  When something runs low it asks “Put it on the shopping list?”; ticking it off there fills the stock up again.
+* **Appliances that count for you** – a measuring smart plug (e.g. Shelly) notices when the dishwasher or washing
+  machine has finished and takes one tab or pod off the stock – with a question on the phone when it runs low.
 * **For the whole family** – not tied to one person; points, repetitions and history work like in the app.
 * **Fully customizable** – tabs, order, sections, color and devices in the visual editor; single cards to arrange
   freely in any dashboard.
 * **Automations without YAML** – ready-made triggers like “Task done”, “Timer finished” or “Something put on a
-  list”, and five blueprints to import: timer → light blinks, bins tomorrow → reminder, everyone left → what is still
-  open, morning briefing by voice, task reminder with “Done” buttons on the phone.
+  list”, and six blueprints to import: timer → light blinks, bins tomorrow → reminder, everyone left → what is still
+  open, morning briefing by voice, task reminder with “Done” buttons on the phone, appliance finished → stock −1.
 * **Entities and actions** for automations: calendar, task lists, shopping lists, sensors (due today, done, next
-  event, bin collection, points, timers) plus `orbit.add_task`, `orbit.complete_task`, `orbit.add_event`,
-  `orbit.start_timer`, `orbit.get_tasks`, `orbit.briefing`, `orbit.set_status`.
+  event, bin collection, points, timers, stock running low) plus `orbit.add_task`, `orbit.complete_task`,
+  `orbit.add_event`, `orbit.start_timer`, `orbit.get_tasks`, `orbit.briefing`, `orbit.set_status`,
+  `orbit.adjust_stock`, `orbit.stock_to_list`.
 * **People** – Orbit members are matched with the people in Home Assistant: “Who is where?” shows the phone’s
   location, and if you like Home Assistant sets the Orbit status when someone comes home or leaves.
 * **Keeps working offline** – without internet, ticking off and adding things on the tablet is kept and sent later.

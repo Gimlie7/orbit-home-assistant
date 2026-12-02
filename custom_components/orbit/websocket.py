@@ -103,6 +103,8 @@ ACTIONS = vol.In(
         "create_event",
         "update_event",
         "set_status",
+        "adjust_pantry",
+        "pantry_to_list",
         "refresh",
     ]
 )

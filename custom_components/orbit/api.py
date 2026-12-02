@@ -146,6 +146,16 @@ class OrbitClient:
         """Zuhause-Status eines Mitglieds: home, away, late oder None."""
         return await self._request("POST", f"/v1/members/{member_id}/status", json={"status": status})
 
+    # ---------------------------------------------------------------- Vorrat (0.6)
+
+    async def adjust_pantry(self, item_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+        """Vorrat zählen: {delta} oder {set}, optional {threshold}, {to_list: "auto"}, {list_id}."""
+        return await self._request("POST", f"/v1/pantry/{item_id}/adjust", json=payload)
+
+    async def pantry_to_list(self, item_id: str, list_id: str | None = None) -> dict[str, Any]:
+        """Vorratsartikel auf die Einkaufsliste (verknüpft — Abhaken in der App füllt wieder auf)."""
+        return await self._request("POST", f"/v1/pantry/{item_id}/to-list", json={"list_id": list_id} if list_id else {})
+
 
 async def pair(session: aiohttp.ClientSession, url: str, code: str, name: str) -> dict[str, Any]:
     """Kopplungscode aus der App einlösen → {key, url, family, me}. Braucht keinen Schlüssel."""
