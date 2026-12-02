@@ -167,8 +167,18 @@ freezer. Items are created in the Orbit app; here you count them.
 * **Put it on the shopping list?** When an item falls below its minimum stock or is used up, a window asks – pick the
   list or **Later**. Items on a list show **🛒 on the list**.
 * **Bought:** tick it off on the shopping list (on the tablet or in the app) – the stock goes up by one pack again.
+* **Tap an item** (its name) for a window with big − and +, **+1 pack** (the first time it asks how many are in a
+  pack and remembers it), the **best-before date**, **Add to list**, and its **history**: a curve of the last 90
+  days, how much is used per day, how long it lasts, and the latest changes with who made them.
+* The best-before date is also on the tile – orange in the last three days, red when it has expired.
+* After **Add to list** a hint at the bottom says where it went – tap it to open that list.
 * Weighed items (“500 g flour”) can’t be counted with − and + – change them in the app.
 * Search at the top finds items by name.
+
+**Medicines** appear on their own shelf (💊) – only those that are visible to the whole family in the app (“Who sees
+the pills?” → everyone); medicines limited to certain people never show up on the tablet. They have no − and +
+(doses are ticked off in the app). Tap one for the stock, how long it lasts, and **Bought a pack** – for a pack that
+was bought on top. You can switch the shelf off in the card editor (“Medicines on the Stock tab”).
 
 To let an appliance count for you (dishwasher → −1 tab), see the blueprint **Appliance uses up stock** in
 [4 · Entities and automations](4-automations.md#ready-made-blueprints).

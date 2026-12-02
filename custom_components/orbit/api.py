@@ -156,6 +156,14 @@ class OrbitClient:
         """Vorratsartikel auf die Einkaufsliste (verknüpft — Abhaken in der App füllt wieder auf)."""
         return await self._request("POST", f"/v1/pantry/{item_id}/to-list", json={"list_id": list_id} if list_id else {})
 
+    async def pantry_log(self, item_id: str) -> dict[str, Any]:
+        """Verlauf eines Vorratsartikels (0.7): entries, perDay, daysLeft."""
+        return await self._request("GET", f"/v1/pantry/{item_id}/log")
+
+    async def refill_med(self, med_id: str, amount: float | None = None) -> dict[str, Any]:
+        """Medikament nachgefüllt (0.7): ohne Menge eine Packung."""
+        return await self._request("POST", f"/v1/meds/{med_id}/refill", json={"amount": amount} if amount else {})
+
 
 async def pair(session: aiohttp.ClientSession, url: str, code: str, name: str) -> dict[str, Any]:
     """Kopplungscode aus der App einlösen → {key, url, family, me}. Braucht keinen Schlüssel."""

@@ -38,6 +38,7 @@ def async_register(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_recipe)
     websocket_api.async_register_command(hass, ws_dashboard_state)
     websocket_api.async_register_command(hass, ws_events)
+    websocket_api.async_register_command(hass, ws_pantry_log)
 
 
 @websocket_api.websocket_command({vol.Required("type"): "orbit/entries"})
@@ -105,6 +106,7 @@ ACTIONS = vol.In(
         "set_status",
         "adjust_pantry",
         "pantry_to_list",
+        "refill_med",
         "refresh",
     ]
 )
@@ -167,6 +169,19 @@ async def ws_recipe(hass: HomeAssistant, connection: websocket_api.ActiveConnect
                 details.clear()
             details[msg["recipe_id"]] = await coordinator.client.recipe(msg["recipe_id"])
         connection.send_result(msg["id"], details[msg["recipe_id"]])
+    except OrbitError as err:
+        connection.send_error(msg["id"], "orbit_error", str(err))
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): "orbit/pantry_log", vol.Optional("entry_id"): str, vol.Required("item_id"): str}
+)
+@websocket_api.async_response
+async def ws_pantry_log(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Verlauf eines Vorratsartikels für das Fenster an der Karte (wird nur beim Öffnen geholt)."""
+    try:
+        coordinator = _coordinator(hass, msg.get("entry_id"))
+        connection.send_result(msg["id"], await coordinator.client.pantry_log(msg["item_id"]))
     except OrbitError as err:
         connection.send_error(msg["id"], "orbit_error", str(err))
 

@@ -20,7 +20,9 @@ settings – you create in the Orbit app; it shows up on the tablet within secon
 * **Everyone their own view** – tap a person: their day, their status, tick off without “Who did it?”. Children get
   big tiles and a star when they are done. Mornings show “Good morning”, evenings “For tomorrow”.
 * **Stock** – count kitchen and household items with big − and + buttons (dishwasher tabs, toilet paper, coffee …).
-  When something runs low it asks “Put it on the shopping list?”; ticking it off there fills the stock up again.
+  Tap an item for “+1 pack”, its best-before date and its history (how fast it goes down). When something runs low
+  it asks “Put it on the shopping list?”; ticking it off there fills the stock up again. Medicines shared with the
+  whole family show up too – tap one to add a pack that was bought.
 * **Appliances that count for you** – a measuring smart plug (e.g. Shelly) notices when the dishwasher or washing
   machine has finished and takes one tab or pod off the stock – with a question on the phone when it runs low.
 * **For the whole family** – not tied to one person; points, repetitions and history work like in the app.
