@@ -20,8 +20,10 @@ TIMER_STARTED = "timer_started"
 TIMER_FINISHED = "timer_finished"
 STATUS_CHANGED = "status_changed"
 WALL_POST = "wall_post"
+STOCK_LOW = "stock_low"
 TRIGGER_TYPES = [
     TASK_COMPLETED, TASK_ADDED, ITEM_ADDED, ITEM_CHECKED, TIMER_STARTED, TIMER_FINISHED, STATUS_CHANGED, WALL_POST,
+    STOCK_LOW,
 ]
 
 # Ein großer Import (z. B. 200 Artikel) soll keine 200 Automationen auslösen.
@@ -94,6 +96,19 @@ def diff_states(old: dict[str, Any] | None, new: dict[str, Any] | None) -> list[
     for pid, post in _by_id(new.get("wall")).items():
         if pid not in old_wall:
             out.append((WALL_POST, {"post_id": pid, "author": post.get("authorName") or "", "text": post.get("text") or ""}))
+
+    # Vorrat (0.6): knapp geworden (Mindestbestand bzw. nur noch eins) oder aufgebraucht — egal ob in der App, an
+    # der Karte oder per Automation gezählt.
+    old_pantry = _by_id(old.get("pantry"))
+    for pid, p in _by_id(new.get("pantry")).items():
+        before = old_pantry.get(pid)
+        if before is None or p.get("count") is None or before.get("count") is None:
+            continue
+        if p["count"] < before["count"] and ((p.get("low") and not before.get("low")) or (p.get("empty") and not before.get("empty"))):
+            out.append((STOCK_LOW, {
+                "item_id": pid, "item": p.get("name") or "", "count": p["count"], "quantity": p.get("quantity"),
+                "min": p.get("minCount"), "empty": bool(p.get("empty")), "on_list": bool(p.get("onList")),
+            }))
 
     return out[:MAX_EVENTS]
 

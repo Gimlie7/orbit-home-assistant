@@ -87,6 +87,9 @@
       },
       "timers": {
         "name": "Laufende Timer"
+      },
+      "stock_low": {
+        "name": "Vorrat knapp"
       }
     }
   },
@@ -262,6 +265,58 @@
           "description": "home, away, late oder none."
         }
       }
+    },
+    "adjust_stock": {
+      "name": "Vorrat zählen",
+      "description": "Zählt einen Artikel im Orbit-Vorrat hoch oder runter (z. B. −1 Spülmaschinentab nach jedem Durchlauf). Steht im Verlauf wie in der App.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Gruppe",
+          "description": "Nur nötig bei mehreren Orbit-Gruppen."
+        },
+        "item": {
+          "name": "Artikel",
+          "description": "Name im Orbit-Vorrat (ein Teil reicht, z. B. „Tabs“)."
+        },
+        "amount": {
+          "name": "Menge",
+          "description": "Wie viel dazu (positiv) oder weg (negativ). Standard −1."
+        },
+        "set": {
+          "name": "Setzen auf",
+          "description": "Statt zu zählen: den Bestand genau auf diese Zahl setzen."
+        },
+        "threshold": {
+          "name": "Fragen ab",
+          "description": "Erreicht der Bestand diese Zahl, steht in der Antwort „ask“. Leer oder 0: der Mindestbestand aus der App (und immer, wenn etwas aufgebraucht ist)."
+        },
+        "to_list": {
+          "name": "Einkaufsliste",
+          "description": "Wenn es knapp wird: nachfragen (Antwort „ask: true“), gleich auf die Liste setzen oder nichts tun."
+        },
+        "list": {
+          "name": "Liste",
+          "description": "Welche Einkaufsliste (Name). Leer: die erste Einkaufsliste."
+        }
+      }
+    },
+    "stock_to_list": {
+      "name": "Vorrat auf die Einkaufsliste",
+      "description": "Setzt einen Vorratsartikel auf eine Einkaufsliste — verknüpft: Abhaken in der App füllt den Vorrat wieder auf.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Gruppe",
+          "description": "Nur nötig bei mehreren Orbit-Gruppen."
+        },
+        "item": {
+          "name": "Artikel",
+          "description": "Name im Orbit-Vorrat."
+        },
+        "list": {
+          "name": "Liste",
+          "description": "Welche Einkaufsliste (Name). Leer: die erste Einkaufsliste."
+        }
+      }
     }
   },
   "options": {
@@ -304,7 +359,17 @@
       "timer_started": "Timer gestartet",
       "timer_finished": "Timer abgelaufen",
       "status_changed": "Jemand hat seinen Status geändert (zu Hause, unterwegs …)",
-      "wall_post": "Neue Nachricht auf der Pinnwand"
+      "wall_post": "Neue Nachricht auf der Pinnwand",
+      "stock_low": "Vorrat knapp oder aufgebraucht"
+    }
+  },
+  "selector": {
+    "to_list": {
+      "options": {
+        "ask": "Nachfragen",
+        "auto": "Gleich auf die Liste",
+        "never": "Nichts tun"
+      }
     }
   }
 }

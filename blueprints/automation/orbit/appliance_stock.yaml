@@ -1,0 +1,217 @@
+blueprint:
+  name: Orbit – Appliance uses up stock (e.g. dishwasher tabs)
+  description: >-
+    For appliances that are not smart themselves: a measuring smart plug (e.g. Shelly Plug) notices when a run
+    starts and when it is finished – then Orbit counts the stock down (e.g. −1 dishwasher tab, −1 washing pod).
+    When the stock reaches the minimum (from the Orbit app, or your own number below) a phone notification asks
+    “Put it on the shopping list?” – or it goes on the list right away, as you like.
+    The item is linked: ticking it off on the shopping list in the app fills the stock up again.
+    Create one automation per appliance.
+  domain: automation
+  source_url: https://github.com/Gimlie7/orbit-home-assistant/blob/main/blueprints/automation/orbit/appliance_stock.yaml
+  input:
+    power_sensor:
+      name: Power of the plug (watts)
+      description: The power sensor of the measuring plug, e.g. sensor.dishwasher_power.
+      selector:
+        entity:
+          filter:
+            - domain: sensor
+              device_class: power
+    item:
+      name: Stock item in Orbit
+      description: Name in the Orbit stock – a part is enough, e.g. “tabs”.
+      selector:
+        text:
+    amount:
+      name: Used per run
+      default: 1
+      selector:
+        number:
+          min: 1
+          max: 20
+          mode: box
+    to_list:
+      name: When stock runs low
+      default: ask
+      selector:
+        select:
+          options:
+            - { label: Ask on the phone (“Put it on the list?”), value: ask }
+            - { label: Put it on the shopping list right away, value: auto }
+            - { label: Only count, value: never }
+    threshold:
+      name: Ask from (number left)
+      description: >-
+        0 = the minimum stock set in the Orbit app (and always when it is used up). Otherwise: as soon as only
+        this many are left.
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 500
+          mode: box
+    notify_device:
+      name: Phone for the question (Home Assistant app)
+      description: Leave empty to only count (or with “right away”).
+      default: ""
+      selector:
+        device:
+          integration: mobile_app
+    language:
+      name: Language
+      default: de
+      selector:
+        select:
+          options:
+            - { label: Deutsch, value: de }
+            - { label: English, value: en }
+    start_watts:
+      name: Running above (W)
+      description: The appliance counts as running when it draws more than this …
+      default: 10
+      selector:
+        number:
+          min: 1
+          max: 2000
+          unit_of_measurement: W
+          mode: box
+    start_minutes:
+      name: … for at least (minutes)
+      default: 2
+      selector:
+        number:
+          min: 1
+          max: 60
+          unit_of_measurement: min
+          mode: box
+    end_watts:
+      name: Finished below (W)
+      description: … and as finished when it draws less than this …
+      default: 3
+      selector:
+        number:
+          min: 0
+          max: 500
+          unit_of_measurement: W
+          mode: box
+    end_minutes:
+      name: … for at least (minutes)
+      description: >-
+        Dishwashers often pause while drying – if a run is counted too early, make this longer.
+      default: 10
+      selector:
+        number:
+          min: 1
+          max: 120
+          unit_of_measurement: min
+          mode: box
+    cooldown_minutes:
+      name: Pause after a run (minutes)
+      description: No new run is counted during this time (e.g. pumping out at the very end).
+      default: 60
+      selector:
+        number:
+          min: 0
+          max: 600
+          unit_of_measurement: min
+          mode: box
+
+mode: parallel
+max: 5
+
+variables:
+  item: !input item
+  amount: !input amount
+  to_list: !input to_list
+  threshold: !input threshold
+  notify_device: !input notify_device
+  lang: !input language
+  # Die Nachricht geht an den Dienst der Handy-App (notify.mobile_app_<Gerätename beim Einrichten>) — ohne Handy
+  # wird nichts geschickt.
+  notify_action: >-
+    {{ 'notify.mobile_app_' ~ (device_attr(notify_device, 'name') or '') | slugify
+       if notify_device else '' }}
+  prefix: "ORBIT_STOCK_{{ item | lower | replace(' ', '_') }}_"
+  tag: "orbit_stock_{{ item | lower | replace(' ', '_') }}"
+
+triggers:
+  - trigger: numeric_state
+    entity_id: !input power_sensor
+    above: !input start_watts
+    for:
+      minutes: !input start_minutes
+    id: cycle
+  - trigger: event
+    event_type: mobile_app_notification_action
+    id: answer
+
+conditions:
+  - condition: template
+    # Ein neuer Durchlauf nur, wenn gerade keiner läuft (auch nicht in der Pause danach); Antworten immer.
+    value_template: >-
+      {{ (trigger.id == 'cycle' and (this.attributes.current | default(0) | int(0)) == 0)
+         or (trigger.id == 'answer' and (trigger.event.data.action | default('')).startswith(prefix)) }}
+
+actions:
+  - if:
+      - condition: trigger
+        id: answer
+    then:
+      - if:
+          - condition: template
+            value_template: "{{ trigger.event.data.action == prefix ~ 'LIST' }}"
+        then:
+          - action: orbit.stock_to_list
+            data:
+              item: "{{ item }}"
+            response_variable: put
+          - if:
+              - condition: template
+                value_template: "{{ notify_action != '' }}"
+            then:
+              - action: "{{ notify_action }}"
+                data:
+                  title: "🛒 {{ put.item }}"
+                  message: >-
+                    {% if lang == 'de' %}Steht jetzt auf „{{ put.list or 'der Einkaufsliste' }}“.{% else %}Now on “{{ put.list or 'the shopping list' }}”.{% endif %}
+                  data:
+                    tag: "{{ tag }}"
+      - stop: answered
+  # Läuft — jetzt warten, bis das Gerät fertig ist (höchstens 8 Stunden).
+  - wait_for_trigger:
+      - trigger: numeric_state
+        entity_id: !input power_sensor
+        below: !input end_watts
+        for:
+          minutes: !input end_minutes
+    timeout:
+      hours: 8
+    continue_on_timeout: false
+  - action: orbit.adjust_stock
+    data:
+      item: "{{ item }}"
+      amount: "{{ 0 - (amount | int(1)) }}"
+      to_list: "{{ to_list }}"
+      threshold: "{{ threshold | int(0) }}"
+    response_variable: stock
+  - if:
+      - condition: template
+        value_template: "{{ notify_action != '' and (stock.ask or stock.added_to_list) }}"
+    then:
+      - action: "{{ notify_action }}"
+        data:
+          title: >-
+            {% if lang == 'de' %}📦 {{ stock.item }}: noch {{ stock.quantity }}{% else %}📦 {{ stock.item }}: {{ stock.quantity }} left{% endif %}
+          message: >-
+            {% if stock.added_to_list %}{% if lang == 'de' %}Steht jetzt auf der Einkaufsliste.{% else %}Now on the shopping list.{% endif %}
+            {% elif lang == 'de' %}Auf die Einkaufsliste setzen?{% else %}Put it on the shopping list?{% endif %}
+          data:
+            tag: "{{ tag }}"
+            actions: >-
+              {% if stock.ask %}
+              {{ [{'action': prefix ~ 'LIST', 'title': '🛒 Auf die Liste' if lang == 'de' else '🛒 Add to list'},
+                  {'action': prefix ~ 'LATER', 'title': 'Später' if lang == 'de' else 'Later'}] }}
+              {% else %}[]{% endif %}
+  - delay:
+      minutes: !input cooldown_minutes

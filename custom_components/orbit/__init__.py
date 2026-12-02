@@ -27,7 +27,8 @@ from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 
 from . import websocket
-from .api import OrbitClient, OrbitError
+from .actions import run_action
+from .api import OrbitClient, OrbitConnectionError, OrbitError
 from .const import (
     CONF_API_KEY,
     CONF_URL,
@@ -40,6 +41,8 @@ from .const import (
     SERVICE_GET_TASKS,
     SERVICE_BRIEFING,
     SERVICE_SET_STATUS,
+    SERVICE_ADJUST_STOCK,
+    SERVICE_STOCK_TO_LIST,
     CONF_VOICE,
     DEFAULT_VOICE,
 )
@@ -101,6 +104,25 @@ SET_STATUS_SCHEMA = vol.Schema(
         vol.Optional(ATTR_ENTRY): cv.string,
         vol.Required("person"): cv.string,
         vol.Required("status"): vol.In(["home", "away", "late", "none"]),
+    }
+)
+# Vorrat (0.6): „−1 Spülmaschinentab“ — von der Karte, aus Automationen (Spülmaschine fertig) oder per Sprache.
+ADJUST_STOCK_SCHEMA = vol.Schema(
+    {
+        vol.Optional(ATTR_ENTRY): cv.string,
+        vol.Required("item"): cv.string,
+        vol.Optional("amount", default=-1): vol.All(vol.Coerce(int), vol.Range(min=-9999, max=9999)),
+        vol.Optional("set"): vol.All(vol.Coerce(int), vol.Range(min=0, max=999999)),
+        vol.Optional("threshold"): vol.All(vol.Coerce(int), vol.Range(min=0, max=999999)),
+        vol.Optional("to_list", default="ask"): vol.In(["ask", "auto", "never"]),
+        vol.Optional("list"): cv.string,
+    }
+)
+STOCK_TO_LIST_SCHEMA = vol.Schema(
+    {
+        vol.Optional(ATTR_ENTRY): cv.string,
+        vol.Required("item"): cv.string,
+        vol.Optional("list"): cv.string,
     }
 )
 START_TIMER_SCHEMA = vol.Schema(
@@ -289,6 +311,74 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         await coordinator.refresh_now()
         return {"changed": bool(result.get("changed"))}
 
+    def pantry_item(coordinator: OrbitCoordinator, value: str) -> dict[str, Any]:
+        found = coordinator.pantry_item(value)
+        if not found:
+            raise ServiceValidationError(f"Nicht im Vorrat: {value}")
+        return found
+
+    def list_id(coordinator: OrbitCoordinator, value: str | None) -> str | None:
+        if not value:
+            return None
+        found = coordinator.list_by_name(value)
+        if not found:
+            raise ServiceValidationError(f"Unbekannte Liste: {value}")
+        return found["id"]
+
+    async def adjust_stock(call: ServiceCall) -> dict[str, Any]:
+        """Vorrat zählen. Antwort `ask`: unter die Schwelle gefallen — jetzt fragen, ob es auf die Liste soll
+        (z. B. Handy-Nachricht mit Knopf, siehe Vorlage „Gerät verbraucht Vorrat“)."""
+        coordinator = coordinator_for(call)
+        item = pantry_item(coordinator, call.data["item"])
+        data: dict[str, Any] = {"item_id": item["id"]}
+        if call.data.get("set") is not None:
+            data["set"] = call.data["set"]
+        else:
+            if not call.data["amount"]:
+                raise ServiceValidationError("amount darf nicht 0 sein")
+            data["delta"] = call.data["amount"]
+        if call.data.get("threshold"):  # 0 = Mindestbestand aus der App
+            data["threshold"] = call.data["threshold"]
+        if call.data["to_list"] == "auto":
+            data["to_list"] = "auto"
+            if lid := list_id(coordinator, call.data.get("list")):
+                data["list_id"] = lid
+        try:
+            result = await run_action(coordinator.client, "adjust_pantry", data)
+        except OrbitConnectionError:
+            # Internet weg: merken und später nachschicken (wie an der Karte).
+            await coordinator.queue("adjust_pantry", data)
+            return {"item": item.get("name"), "queued": True, "ask": False}
+        except OrbitError as err:
+            raise HomeAssistantError(str(err)) from err
+        await coordinator.refresh_now()
+        return {
+            "item": result.get("name") or item.get("name"),
+            "item_id": item["id"],
+            "quantity": result.get("quantity"),
+            "count": result.get("count"),
+            "low": bool(result.get("low")),
+            "ask": bool(result.get("ask")) and call.data["to_list"] == "ask",
+            "on_list": bool(result.get("onList")),
+            "added_to_list": result.get("addedToList"),
+        }
+
+    async def stock_to_list(call: ServiceCall) -> dict[str, Any]:
+        coordinator = coordinator_for(call)
+        item = pantry_item(coordinator, call.data["item"])
+        try:
+            result = await coordinator.client.pantry_to_list(item["id"], list_id(coordinator, call.data.get("list")))
+        except OrbitError as err:
+            raise HomeAssistantError(str(err)) from err
+        await coordinator.refresh_now()
+        return {"item": item.get("name"), "added": bool(result.get("added")), "list": result.get("listName")}
+
+    hass.services.async_register(
+        DOMAIN, SERVICE_ADJUST_STOCK, adjust_stock, schema=ADJUST_STOCK_SCHEMA, supports_response=SupportsResponse.OPTIONAL
+    )
+    hass.services.async_register(
+        DOMAIN, SERVICE_STOCK_TO_LIST, stock_to_list, schema=STOCK_TO_LIST_SCHEMA, supports_response=SupportsResponse.OPTIONAL
+    )
     hass.services.async_register(
         DOMAIN, SERVICE_GET_TASKS, get_tasks, schema=GET_TASKS_SCHEMA, supports_response=SupportsResponse.ONLY
     )

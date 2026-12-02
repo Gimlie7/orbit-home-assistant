@@ -15,7 +15,7 @@
  *     - climate.wohnzimmer
  *     - cover.kueche
  *   home_cards: []         # optional: beliebige eigene Karten für „Zuhause“
- *   tabs: [today, tasks, calendar, shopping, recipes, timer, home]   # welche Reiter, in welcher Reihenfolge
+ *   tabs: [today, tasks, calendar, shopping, pantry, recipes, timer, home]   # welche Reiter, in welcher Reihenfolge
  *   start_tab: today
  *   today: [hints, daypart, people, events, tasks, …]   # Bereiche auf „Heute“
  *   look: bubble           # bubble (Standard: Leiste oben mittig, Fenster von unten, runde Kacheln) | classic
@@ -30,11 +30,11 @@
  *   accent: '#236b4e'      # Farbe (Standard: Orbit-Grün)
  *
  * Alles lässt sich auch im grafischen Editor einstellen. Einzelkarten: orbit-today-card, orbit-tasks-card,
- * orbit-calendar-card, orbit-shopping-card, orbit-recipes-card, orbit-timer-card. Dashboard-Vorlage:
+ * orbit-calendar-card, orbit-shopping-card, orbit-pantry-card, orbit-recipes-card, orbit-timer-card. Dashboard-Vorlage:
  * `strategy: { type: custom:orbit }` (baut die Seite „Familie“ von selbst).
  */
 
-const VERSION = '0.5.1';
+const VERSION = '0.6.0';
 
 const DE = {
   today: 'Heute', tasks: 'Aufgaben', calendar: 'Kalender', shopping: 'Einkauf', recipes: 'Rezepte', timer: 'Timer',
@@ -75,6 +75,12 @@ const DE = {
   nothing_tomorrow: 'Morgen steht noch nichts an.', open_today: 'heute offen', today_left: 'Heute noch',
   tomorrow_tasks: 'Morgen dran', done_by_me: 'Heute geschafft', my_events: 'Termine', meal_tomorrow: 'Morgen gibt es',
   all_mine_done: 'Alles geschafft 🎉', first_today: 'Heute zuerst', tasks_n: 'Aufgaben',
+  pantry: 'Vorrat', pantry_all: 'Alle', pantry_low: 'Knapp', pl_fridge: 'Kühlschrank', pl_cupboard: 'Vorratsschrank',
+  pl_freezer: 'Tiefkühler', pl_household: 'Haushalt', pl_other: 'Sonstiges', search_pantry: 'Im Vorrat suchen …',
+  no_pantry: 'Der Vorrat ist leer — Artikel legt ihr in der Orbit-App an.', no_pantry_match: 'Nichts gefunden.',
+  on_list: 'auf der Liste', stock_left: 'noch', stock_ask: 'Auf die Einkaufsliste setzen?', stock_to_list: 'Auf die Liste',
+  stock_later: 'Später', stock_empty: 'aufgebraucht', stock_low_n: 'im Vorrat knapp', expires_soon: 'läuft ab',
+  per_pack: 'Packung', not_countable: 'wird gewogen — in der App ändern',
 };
 const EN = {
   today: 'Today', tasks: 'Tasks', calendar: 'Calendar', shopping: 'Shopping', recipes: 'Recipes', timer: 'Timer',
@@ -113,6 +119,12 @@ const EN = {
   nothing_tomorrow: 'Nothing planned for tomorrow yet.', open_today: 'open today', today_left: 'Still today',
   tomorrow_tasks: 'Tomorrow', done_by_me: 'Done today', my_events: 'Events', meal_tomorrow: 'Tomorrow’s meal',
   all_mine_done: 'All done 🎉', first_today: 'First today', tasks_n: 'tasks',
+  pantry: 'Stock', pantry_all: 'All', pantry_low: 'Running low', pl_fridge: 'Fridge', pl_cupboard: 'Pantry',
+  pl_freezer: 'Freezer', pl_household: 'Household', pl_other: 'Other', search_pantry: 'Search the stock …',
+  no_pantry: 'The stock is empty — add items in the Orbit app.', no_pantry_match: 'Nothing found.',
+  on_list: 'on the list', stock_left: 'left:', stock_ask: 'Put it on the shopping list?', stock_to_list: 'Add to list',
+  stock_later: 'Later', stock_empty: 'used up', stock_low_n: 'running low', expires_soon: 'expires',
+  per_pack: 'pack', not_countable: 'weighed — change it in the app',
 };
 
 const PALETTE = ['#2e7d32', '#1565c0', '#c2185b', '#ef6c00', '#6a1b9a', '#00838f', '#5d4037', '#ad1457'];
@@ -123,13 +135,14 @@ const TIMER_LABELS = [
 ];
 const TABS = [
   ['today', 'mdi:home-heart'], ['tasks', 'mdi:checkbox-marked-circle-outline'], ['calendar', 'mdi:calendar-month'],
-  ['shopping', 'mdi:cart-outline'], ['recipes', 'mdi:silverware-fork-knife'], ['meals', 'mdi:food-variant'],
+  ['shopping', 'mdi:cart-outline'], ['pantry', 'mdi:fridge-outline'], ['recipes', 'mdi:silverware-fork-knife'],
+  ['meals', 'mdi:food-variant'],
   ['timer', 'mdi:timer-outline'], ['home', 'mdi:home-thermometer-outline'],
 ];
 
 /** Bereichsfarben wie in der App (dashboard_config.dart) — mit „Bereichsfarben“ im Editor (Standard an). */
 const AREA_COLORS = {
-  today: null, tasks: '#3BA776', calendar: '#3F7CD8', shopping: '#EF8A2F', recipes: '#E2574C', meals: '#C77D3A',
+  today: null, tasks: '#3BA776', calendar: '#3F7CD8', shopping: '#EF8A2F', pantry: '#8D6E63', recipes: '#E2574C', meals: '#C77D3A',
   timer: '#E0864A', home: '#1FA39A',
 };
 
@@ -556,6 +569,10 @@ class OrbitFamilyCard extends HTMLElement {
     }
     for (const m of (s.meals || []).filter((x) => x.day === this._today).slice(0, 2)) {
       out.push(`<span class="hint" ${m.recipeId ? `data-act="open-recipe" data-id="${esc(m.recipeId)}" data-servings="${m.servings || ''}"` : ''}>🍽️ ${esc(m.name)}</span>`);
+    }
+    const low = (s.pantry || []).filter((p) => (p.low || p.empty) && !p.onList);
+    if (low.length && this._tabs.includes('pantry')) {
+      out.push(`<span class="hint" data-act="pantry-low">📦 ${low.length === 1 ? esc(low[0].name) : low.length} ${esc(this.t('stock_low_n'))}</span>`);
     }
     const overdue = this._openTasks().filter((t) => t.dueDay && t.dueDay < this._today).length;
     if (overdue) out.push(`<span class="hint warn" data-act="tab" data-tab="tasks">⚠️ ${overdue} ${esc(this.t('overdue_n'))}</span>`);
@@ -1121,6 +1138,87 @@ class OrbitFamilyCard extends HTMLElement {
       </div>`;
   }
 
+  // ----------------------------------------------------------------- Vorrat (0.6)
+
+  get _pantry() {
+    return (this._state && this._state.pantry) || [];
+  }
+
+  _pantryPlace(p) {
+    return p.place || 'other';
+  }
+
+  _pantryTile(p) {
+    const countable = p.count != null || !p.quantity;
+    const count = p.count != null ? p.count : 0;
+    const unit = p.unit || '';
+    const soon = p.expires && p.expires <= addDays(this._today, 3);
+    const state = p.empty ? 'empty' : p.low ? 'low' : '';
+    const badges = [
+      p.onList ? `<span class="chip now">🛒 ${esc(this.t('on_list'))}</span>` : '',
+      p.empty ? `<span class="chip bad">${esc(this.t('stock_empty'))}</span>` : '',
+      soon ? `<span class="chip pts">⏳ ${esc(this.t('expires_soon'))} ${esc(this._relDay(p.expires))}</span>` : '',
+      p.pending ? '<span class="chip pts">⏳</span>' : '',
+    ].join('');
+    const step = p.step || 1;
+    const name = `<div class="stock-name">${esc(p.name)}</div>`;
+    if (!countable) {
+      return `<div class="stock ${state}">${name}<div class="stock-qty">${esc(p.quantity)}</div>
+        <div class="chips">${badges}</div><div class="muted small">${esc(this.t('not_countable'))}</div></div>`;
+    }
+    return `<div class="stock ${state}">${name}
+      <div class="stock-row">
+        <button class="stock-btn" data-act="stock" data-id="${esc(p.id)}" data-delta="${-step}" ${count <= 0 ? 'disabled' : ''} aria-label="−${step}">−</button>
+        <div class="stock-count"><b>${count}</b><span>${esc(unit)}${step > 1 ? ` · ${step}/${esc(this.t('per_pack'))}` : ''}</span></div>
+        <button class="stock-btn" data-act="stock" data-id="${esc(p.id)}" data-delta="${step}" aria-label="+${step}">+</button>
+      </div>
+      <div class="chips">${badges}${!p.onList && (p.low || p.empty) ? `<button class="pill mini" data-act="stock-list" data-id="${esc(p.id)}">🛒 ${esc(this.t('stock_to_list'))}</button>` : ''}</div></div>`;
+  }
+
+  _viewPantry() {
+    const all = this._pantry;
+    if (!all.length) return `<section class="panel"><div class="empty"><ha-icon icon="mdi:fridge-outline"></ha-icon><p class="muted">${esc(this.t('no_pantry'))}</p></div></section>`;
+    const order = ['household', 'fridge', 'cupboard', 'freezer', 'other'];
+    const places = order.filter((pl) => all.some((p) => this._pantryPlace(p) === pl));
+    const sel = this._ui.pantryPlace || 'all';
+    const query = (this._ui.inputs['in-pantry'] || '').trim().toLowerCase();
+    let items = all;
+    if (sel === 'low') items = items.filter((p) => p.low || p.empty);
+    else if (sel !== 'all') items = items.filter((p) => this._pantryPlace(p) === sel);
+    if (query) items = items.filter((p) => p.name.toLowerCase().includes(query));
+    const lowCount = all.filter((p) => p.low || p.empty).length;
+    const chip = (key, label, n) => `<button class="pill sel ${sel === key ? 'on' : ''}" data-act="pantry-place" data-place="${key}">${esc(label)} <span class="count">${n}</span></button>`;
+    const chips = [
+      chip('all', this.t('pantry_all'), all.length),
+      lowCount ? chip('low', `⚠ ${this.t('pantry_low')}`, lowCount) : '',
+      ...(places.length > 1 ? places.map((pl) => chip(pl, this.t(`pl_${pl}`), all.filter((p) => this._pantryPlace(p) === pl).length)) : []),
+    ].join('');
+    // Feste Reihenfolge (nach Namen, wie in der App) — beim Zählen springt nichts weg. Mit „Alle“ nach Lagerort.
+    const groups = sel === 'all' && !query && places.length > 1
+      ? places.map((pl) => [this.t(`pl_${pl}`), items.filter((p) => this._pantryPlace(p) === pl)])
+      : [[null, items]];
+    const body = items.length
+      ? groups.filter(([, list]) => list.length).map(([title, list]) => `${title ? `<h3 class="stock-h">${esc(title)} <span class="count">${list.length}</span></h3>` : ''}
+        <div class="stock-grid">${list.map((p) => this._pantryTile(p)).join('')}</div>`).join('')
+      : `<p class="muted big-empty">${esc(this.t('no_pantry_match'))}</p>`;
+    return `<div class="chips wrap">${chips}</div>
+      <div class="add"><input id="in-pantry" type="search" placeholder="${esc(this.t('search_pantry'))}" autocomplete="off"></div>
+      ${body}`;
+  }
+
+  _sheetStock(id) {
+    const p = this._pantry.find((x) => x.id === id);
+    if (!p) return '';
+    const lists = this._shoppingLists().filter((l) => l.kind === 'shopping');
+    const buttons = lists.length > 1
+      ? lists.map((l) => `<button class="pill solid" data-act="stock-list" data-id="${esc(p.id)}" data-list="${esc(l.id)}">🛒 ${esc(l.name)}</button>`).join('')
+      : `<button class="pill solid" data-act="stock-list" data-id="${esc(p.id)}">🛒 ${esc(this.t('stock_to_list'))}</button>`;
+    return `<h2>📦 ${esc(p.name)}</h2>
+      <p class="big-empty">${p.empty ? esc(this.t('stock_empty')) : `${esc(this.t('stock_left'))} <b>${esc(p.quantity || String(p.count))}</b>`}</p>
+      <p>${esc(this.t('stock_ask'))}</p>
+      <div class="sheet-actions">${buttons}<button class="pill ghost" data-act="close">${esc(this.t('stock_later'))}</button></div>`;
+  }
+
   _viewRecipes() {
     if (!this._recipes) {
       if (!this._recipesLoading) {
@@ -1330,6 +1428,7 @@ class OrbitFamilyCard extends HTMLElement {
     if (sh.kind === 'day') inner = this._sheetDay(sh.day);
     if (sh.kind === 'event') inner = this._sheetEvent(sh.uid);
     if (sh.kind === 'new-task') inner = this._addTaskForm();
+    if (sh.kind === 'stock') inner = this._sheetStock(sh.id);
     if (sh.kind === 'new-event') inner = `<h2>${esc(this.t('new_event_btn'))}</h2>${this._eventForm(null, sh.day)}`;
     if (!inner) return '';
     return `<div class="scrim" data-act="close"></div><div class="sheet ${sh.kind === 'recipe' ? 'wide' : ''}" role="dialog">${inner}</div>`;
@@ -1390,7 +1489,7 @@ class OrbitFamilyCard extends HTMLElement {
       const views = {
         today: () => this._viewToday(), tasks: () => this._viewTasks(), calendar: () => this._viewCalendar(),
         shopping: () => this._viewShopping(), recipes: () => this._viewRecipes(), timer: () => this._viewTimer(),
-        meals: () => this._viewMeals(),
+        meals: () => this._viewMeals(), pantry: () => this._viewPantry(),
         home: () => this._viewHome(),
       };
       body = this._ui.person && this._member(this._ui.person) ? this._viewPerson(this._ui.person) : (views[this._ui.tab] || views.today)();
@@ -1454,7 +1553,7 @@ class OrbitFamilyCard extends HTMLElement {
     root.addEventListener('input', (ev) => {
       const el = ev.target;
       if (el && el.id) this._ui.inputs[el.id] = el.value;
-      if (el && el.id === 'in-recipe') {
+      if (el && (el.id === 'in-recipe' || el.id === 'in-pantry')) {
         clearTimeout(this._searchTimer);
         this._searchTimer = setTimeout(() => this._render(), 250);
       }
@@ -1613,6 +1712,34 @@ class OrbitFamilyCard extends HTMLElement {
         this._ui.sheet = null;
         this._render();
         break;
+      case 'pantry-place':
+        this._ui.pantryPlace = d.place;
+        this._render();
+        break;
+      case 'pantry-low':
+        this._ui.tab = 'pantry';
+        this._ui.pantryPlace = 'low';
+        this._ui.person = null;
+        this._render();
+        break;
+      case 'stock': {
+        const res = await this._act('adjust_pantry', { item_id: d.id, delta: Number(d.delta) });
+        // Unter den Mindestbestand gefallen oder aufgebraucht: nachfragen, ob es auf die Einkaufsliste soll.
+        if (res && res.ask) {
+          this._ui.sheet = { kind: 'stock', id: d.id };
+          this._render();
+        }
+        break;
+      }
+      case 'stock-list': {
+        const p = this._pantry.find((x) => x.id === d.id);
+        const res = await this._act('pantry_to_list', { item_id: d.id, list_id: d.list || null });
+        if (res) {
+          this._ui.sheet = null;
+          this._toast(`🛒 ${p ? p.name : ''} → ${res.listName || this.t('shopping')}`);
+        }
+        break;
+      }
       case 'close':
         this._ui.sheet = null;
         this._ui.servings = null;
@@ -2186,6 +2313,31 @@ p { margin: 0; }
 .overdue summary { list-style: none; cursor: pointer; padding: 6px 8px; }
 .overdue summary::-webkit-details-marker { display: none; }
 .empty { display: grid; justify-items: center; gap: 8px; padding: 28px 0; }
+.stock-h { margin: 14px 4px 6px; display: flex; gap: 8px; align-items: center; }
+.stock-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.stock { background: var(--o-surface); border-radius: 22px; padding: 14px; box-shadow: var(--o-shadow); display: grid; gap: 8px; align-content: start; min-width: 0; }
+.stock.low { box-shadow: inset 0 0 0 2px var(--o-amber), var(--o-shadow); }
+.stock.empty { box-shadow: inset 0 0 0 2px var(--o-red), var(--o-shadow); }
+.stock-name { font-weight: 800; font-size: 1.05rem; overflow-wrap: anywhere; }
+.stock-qty { font-size: 1.4rem; font-weight: 800; color: var(--o-green); }
+.stock-row { display: grid; grid-template-columns: 56px 1fr 56px; align-items: center; gap: 8px; }
+.stock-btn { width: 56px; height: 56px; border-radius: 50%; border: 0; background: var(--o-green-soft); color: var(--o-green); font-size: 1.8rem; font-weight: 800; line-height: 1; cursor: pointer; }
+.stock-btn:disabled { opacity: 0.35; cursor: default; }
+.stock-btn:active:not(:disabled) { transform: scale(0.94); }
+.stock-count { display: grid; justify-items: center; line-height: 1.1; }
+.stock-count b { font-size: 2rem; }
+.stock-count span { font-size: 0.8rem; color: var(--o-muted); text-align: center; }
+.stock.low .stock-count b { color: var(--o-amber); }
+.stock.empty .stock-count b { color: var(--o-red); }
+.pill.mini { min-height: 32px; padding: 4px 12px; font-size: 0.85rem; background: var(--o-green-soft); color: var(--o-green); }
+@media (max-width: 600px) {
+  .stock-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .stock { padding: 12px; border-radius: 20px; }
+  .stock-row { grid-template-columns: 44px 1fr 44px; gap: 4px; }
+  .stock-btn { width: 44px; height: 44px; font-size: 1.5rem; }
+  .stock-count b { font-size: 1.6rem; }
+  .stock-name { font-size: 0.95rem; }
+}
 .empty ha-icon { --mdc-icon-size: 48px; color: var(--o-green); opacity: 0.6; }
 .dot { color: var(--o-green); font-weight: 900; width: 1ch; }
 .banner { margin: 0 22px; background: var(--o-amber-soft); color: var(--o-amber); border-radius: 14px; padding: 8px 12px; font-weight: 700; }
@@ -2241,8 +2393,8 @@ p { margin: 0; }
 // ------------------------------------------------------------------- grafischer Editor
 
 const TAB_LABELS = {
-  de: { today: 'Heute', tasks: 'Aufgaben', calendar: 'Kalender', shopping: 'Einkauf', recipes: 'Rezepte', meals: 'Essensplan', timer: 'Timer', home: 'Zuhause' },
-  en: { today: 'Today', tasks: 'Tasks', calendar: 'Calendar', shopping: 'Shopping', recipes: 'Recipes', meals: 'Meal plan', timer: 'Timer', home: 'Home' },
+  de: { today: 'Heute', tasks: 'Aufgaben', calendar: 'Kalender', shopping: 'Einkauf', pantry: 'Vorrat', recipes: 'Rezepte', meals: 'Essensplan', timer: 'Timer', home: 'Zuhause' },
+  en: { today: 'Today', tasks: 'Tasks', calendar: 'Calendar', shopping: 'Shopping', pantry: 'Stock', recipes: 'Recipes', meals: 'Meal plan', timer: 'Timer', home: 'Home' },
 };
 const EDITOR_LABELS = {
   de: {
@@ -2370,6 +2522,7 @@ const SINGLE_CARDS = [
   ['orbit-tasks-card', 'tasks', 'Orbit · Tasks', 'Tasks filtered by person and day, with “Who did it?”'],
   ['orbit-calendar-card', 'calendar', 'Orbit · Calendar', 'Month, week and day, add and change events'],
   ['orbit-shopping-card', 'shopping', 'Orbit · Shopping', 'Shopping lists with amounts'],
+  ['orbit-pantry-card', 'pantry', 'Orbit · Stock', 'Household and kitchen stock: count with − and +, low items onto the list'],
   ['orbit-recipes-card', 'recipes', 'Orbit · Recipes', 'Recipes with servings and ingredients to the list'],
   ['orbit-meals-card', 'meals', 'Orbit · Meal plan', 'What’s for dinner – the next two weeks, recipes one tap away'],
   ['orbit-timer-card', 'timer', 'Orbit · Timer', 'Kitchen timers for the family'],

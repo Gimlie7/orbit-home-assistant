@@ -414,6 +414,24 @@ class OrbitCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     return mid
         return None
 
+    def pantry_item(self, name_or_id: str) -> dict[str, Any] | None:
+        """Vorratsartikel über Kennung oder Namen: gleich, sonst Anfang, sonst enthalten (ohne Groß/Klein)."""
+        wanted = " ".join((name_or_id or "").lower().split())
+        items = (self.data or {}).get("pantry") or []
+        if not wanted:
+            return None
+        names = [(" ".join((p.get("name") or "").lower().split()), p) for p in items]
+        for test in (
+            lambda n, p: p.get("id") == name_or_id,
+            lambda n, p: n == wanted,
+            lambda n, p: n.startswith(wanted),
+            lambda n, p: wanted in n,
+        ):
+            for n, p in names:
+                if test(n, p):
+                    return p
+        return None
+
     def list_by_name(self, name_or_id: str) -> dict[str, Any] | None:
         wanted = (name_or_id or "").strip().lower()
         for lst in (self.data or {}).get("lists") or []:

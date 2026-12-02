@@ -13,8 +13,8 @@ from typing import Any
 
 from .api import OrbitClient
 
-# Was warten darf: Abhaken, Unterpunkte, Artikel eintragen/abhaken.
-QUEUEABLE = {"complete_task", "toggle_subtask", "add_item", "update_item"}
+# Was warten darf: Abhaken, Unterpunkte, Artikel eintragen/abhaken, Vorrat zählen (−1 bleibt −1, auch später).
+QUEUEABLE = {"complete_task", "toggle_subtask", "add_item", "update_item", "adjust_pantry"}
 # Nach einem Tag wird nichts mehr nachgeschickt (dann stimmt es meist nicht mehr).
 PENDING_MAX_AGE = 24 * 60 * 60
 PENDING_MAX = 100
@@ -61,6 +61,11 @@ async def run_action(client: OrbitClient, action: str, d: dict[str, Any]) -> dic
         return await client.recipe_to_list(d["recipe_id"], d["list_id"], d.get("servings"))
     if action == "set_status":
         return await client.set_status(d["member_id"], d.get("status"))
+    if action == "adjust_pantry":
+        payload = {k: d[k] for k in ("delta", "set", "threshold", "to_list", "list_id") if d.get(k) is not None}
+        return await client.adjust_pantry(d["item_id"], payload)
+    if action == "pantry_to_list":
+        return await client.pantry_to_list(d["item_id"], d.get("list_id"))
     if action == "refresh":
         return {}
     raise KeyError(action)
@@ -101,4 +106,12 @@ def apply_offline(state: dict[str, Any] | None, action: str, d: dict[str, Any]) 
                         i["checked"] = bool(d["checked"])
                         i["pending"] = True
                         return new
+    elif action == "adjust_pantry":
+        for p in new.get("pantry") or []:
+            if p.get("id") == d.get("item_id"):
+                count = p.get("count") or 0
+                count = int(d["set"]) if d.get("set") is not None else max(0, count + int(d.get("delta") or 0))
+                unit = p.get("unit") or ""
+                p.update(count=count, quantity=f"{count} {unit}".strip(), empty=count == 0, pending=True)
+                return new
     return None

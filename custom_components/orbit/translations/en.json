@@ -87,6 +87,9 @@
       },
       "timers": {
         "name": "Running timers"
+      },
+      "stock_low": {
+        "name": "Stock running low"
       }
     }
   },
@@ -262,6 +265,58 @@
           "description": "home, away, late or none."
         }
       }
+    },
+    "adjust_stock": {
+      "name": "Count stock",
+      "description": "Counts an item in the Orbit stock up or down (e.g. −1 dishwasher tab after each run). Logged like in the app.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Group",
+          "description": "Only needed with several Orbit groups."
+        },
+        "item": {
+          "name": "Item",
+          "description": "Name in the Orbit stock (a part is enough, e.g. “tabs”)."
+        },
+        "amount": {
+          "name": "Amount",
+          "description": "How much to add (positive) or take (negative). Default −1."
+        },
+        "set": {
+          "name": "Set to",
+          "description": "Instead of counting: set the stock to exactly this number."
+        },
+        "threshold": {
+          "name": "Ask from",
+          "description": "When the stock reaches this number, the answer says “ask”. Empty or 0: the minimum stock from the app (and always when used up)."
+        },
+        "to_list": {
+          "name": "Shopping list",
+          "description": "When stock runs low: ask (answer “ask: true”), put it on the list right away, or do nothing."
+        },
+        "list": {
+          "name": "List",
+          "description": "Which shopping list (name). Empty: the first shopping list."
+        }
+      }
+    },
+    "stock_to_list": {
+      "name": "Put stock item on shopping list",
+      "description": "Puts a stock item on a shopping list — linked, so ticking it off in the app refills the stock.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Group",
+          "description": "Only needed with several Orbit groups."
+        },
+        "item": {
+          "name": "Item",
+          "description": "Name in the Orbit stock."
+        },
+        "list": {
+          "name": "List",
+          "description": "Which shopping list (name). Empty: the first shopping list."
+        }
+      }
     }
   },
   "options": {
@@ -304,7 +359,17 @@
       "timer_started": "Timer started",
       "timer_finished": "Timer finished",
       "status_changed": "Someone changed their status (home, out …)",
-      "wall_post": "New pinboard message"
+      "wall_post": "New pinboard message",
+      "stock_low": "Stock running low or used up"
+    }
+  },
+  "selector": {
+    "to_list": {
+      "options": {
+        "ask": "Ask",
+        "auto": "Put on the list right away",
+        "never": "Do nothing"
+      }
     }
   }
 }
