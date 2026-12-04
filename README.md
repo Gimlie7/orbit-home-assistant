@@ -14,11 +14,15 @@ settings – you create in the Orbit app; it shows up on the tablet within secon
   birthdays, timers), who is where and the pinboard, tasks filtered by person and day with “Who did it?”, a calendar
   with month, week and day, shopping with amounts, the household and kitchen stock, recipes with a cooking mode, the
   meal plan, timers and your devices (heating, blinds, lights).
+* **Shopping made easy** – slim rows; tapping marks an item and ticks it off after three seconds, so a wrong tap is
+  undone with a second tap; set who gets it.
 * **Made for the kitchen tablet** – soft, rounded look with the tabs in a bar at the top centre, a big clock and windows that slide up,
   area colors like in the app, light or dark, larger text, your own background, a night mode with a big clock and a
   screensaver with your photos.
 * **Everyone their own view** – tap a person: their day, their status, tick off without “Who did it?”. Children get
   big tiles and a star when they are done. Mornings show “Good morning”, evenings “For tomorrow”.
+* **Cleaning, plants and shifts** – today’s cleaning rota (tick off with points, “Who did it?” for shared jobs),
+  plants that need water (tap → who watered it, the rota moves on) and today’s and tomorrow’s shifts.
 * **Stock** – count kitchen and household items with big − and + buttons (dishwasher tabs, toilet paper, coffee …).
   Tap an item for “+1 pack”, its best-before date and its history (how fast it goes down). When something runs low
   it asks “Put it on the shopping list?”; ticking it off there fills the stock up again. Medicines shared with the

@@ -160,6 +160,18 @@ class OrbitClient:
         """Verlauf eines Vorratsartikels (0.7): entries, perDay, daysLeft."""
         return await self._request("GET", f"/v1/pantry/{item_id}/log")
 
+    async def med_log(self, med_id: str) -> dict[str, Any]:
+        """Verlauf eines Medikaments (0.8): 14 Tage genommen/vergessen und die letzten Vorrats-Änderungen."""
+        return await self._request("GET", f"/v1/meds/{med_id}/log")
+
+    async def cleaning_done(self, duty_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+        """Putzplan abhaken (0.8): {day, done, by}."""
+        return await self._request("POST", f"/v1/cleaning/{duty_id}/done", json=payload)
+
+    async def water_plant(self, plant_id: str, by: str | None = None) -> dict[str, Any]:
+        """Pflanze gegossen (0.8), {by}: wer gegossen hat."""
+        return await self._request("POST", f"/v1/plants/{plant_id}/water", json={"by": by} if by else {})
+
     async def refill_med(self, med_id: str, amount: float | None = None) -> dict[str, Any]:
         """Medikament nachgefüllt (0.7): ohne Menge eine Packung."""
         return await self._request("POST", f"/v1/meds/{med_id}/refill", json={"amount": amount} if amount else {})

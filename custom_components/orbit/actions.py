@@ -14,7 +14,7 @@ from typing import Any
 from .api import OrbitClient
 
 # Was warten darf: Abhaken, Unterpunkte, Artikel eintragen/abhaken, Vorrat zählen (−1 bleibt −1, auch später).
-QUEUEABLE = {"complete_task", "toggle_subtask", "add_item", "update_item", "adjust_pantry"}
+QUEUEABLE = {"complete_task", "toggle_subtask", "add_item", "update_item", "adjust_pantry", "cleaning_done", "water_plant"}
 # Nach einem Tag wird nichts mehr nachgeschickt (dann stimmt es meist nicht mehr).
 PENDING_MAX_AGE = 24 * 60 * 60
 PENDING_MAX = 100
@@ -62,10 +62,14 @@ async def run_action(client: OrbitClient, action: str, d: dict[str, Any]) -> dic
     if action == "set_status":
         return await client.set_status(d["member_id"], d.get("status"))
     if action == "adjust_pantry":
-        payload = {k: d[k] for k in ("delta", "set", "threshold", "to_list", "list_id", "pack_size") if d.get(k) is not None}
+        payload = {k: d[k] for k in ("delta", "set", "threshold", "to_list", "list_id", "pack_size", "source") if d.get(k) is not None}
         return await client.adjust_pantry(d["item_id"], payload)
     if action == "pantry_to_list":
         return await client.pantry_to_list(d["item_id"], d.get("list_id"))
+    if action == "cleaning_done":
+        return await client.cleaning_done(d["duty_id"], {k: d[k] for k in ("day", "done", "by") if d.get(k) is not None})
+    if action == "water_plant":
+        return await client.water_plant(d["plant_id"], d.get("by"))
     if action == "refill_med":
         return await client.refill_med(d["med_id"], d.get("amount"))
     if action == "refresh":

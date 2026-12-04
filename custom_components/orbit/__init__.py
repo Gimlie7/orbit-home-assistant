@@ -330,7 +330,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         (z. B. Handy-Nachricht mit Knopf, siehe Vorlage „Gerät verbraucht Vorrat“)."""
         coordinator = coordinator_for(call)
         item = pantry_item(coordinator, call.data["item"])
-        data: dict[str, Any] = {"item_id": item["id"]}
+        # Im Verlauf steht dann „Home Assistant · Automation“ (an der Karte nur „Home Assistant“).
+        data: dict[str, Any] = {"item_id": item["id"], "source": "automation"}
         if call.data.get("set") is not None:
             data["set"] = call.data["set"]
         else:

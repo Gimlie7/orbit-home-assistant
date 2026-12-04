@@ -151,7 +151,9 @@ events from Outlook, Google or subscribed calendars.
   (🛒 shopping, 💊 pharmacy, 🧴 drugstore …).
 * **Add with an amount:** “2 l milk”, “500 g mince”, “eggs x6”, “3 bananas” – the amount is recognized. Several at
   once with commas: “milk, 6 eggs, butter”. Items already on the list are not added twice.
-* **Tick off:** tap the row. It moves to “Ticked off” on the right – tap it there again if it was a mistake.
+* **Tick off:** tap the row. It is crossed out and ticked off after three seconds – tap it again within that time if it
+  was a mistake. Ticked-off items move to “Ticked off” on the right; tap one there to put it back.
+* **Who gets it?** In ✎ pick a person (or “Whoever goes shopping”); their picture appears at the row.
 * **✎** changes name and amount or deletes the item. **“Remove ticked items”** tidies up the list.
 
 ## Stock
