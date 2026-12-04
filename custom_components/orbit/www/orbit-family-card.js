@@ -35,7 +35,7 @@
  * `strategy: { type: custom:orbit }` (baut die Seite „Familie“ von selbst).
  */
 
-const VERSION = '0.7.0';
+const VERSION = '0.8.0';
 
 const DE = {
   today: 'Heute', tasks: 'Aufgaben', calendar: 'Kalender', shopping: 'Einkauf', recipes: 'Rezepte', timer: 'Timer',
@@ -89,6 +89,10 @@ const DE = {
   r_edit: 'geändert', r_created: 'angelegt', r_empty: 'leer gemeldet', r_cooked: 'gekocht', bought_extra: 'Packung zugekauft',
   other_amount: 'Andere Menge', add: 'Dazu', as_needed: 'bei Bedarf', not_counted: 'wird nicht gezählt', for_person: 'für',
   med_hint: 'Eingenommen wird in der Orbit-App. Hier nur eintragen, was zusätzlich gekauft wurde.',
+  cleaning_h: 'Putzplan', shifts_h: 'Dienstplan', plants_h: 'Blumen gießen', all_members: 'Alle', water_done: 'gegossen',
+  who_watered: 'Wer hat gegossen?', who_cleaned: 'Wer hat es erledigt?', no_plants_due: 'Heute muss nichts gegossen werden.',
+  tap_undo: 'Antippen: rückgängig', who_gets: 'Wer holt es?', nobody_gets: 'Wer gerade einkauft', gets: 'holt',
+  med_history: 'Letzte 14 Tage', med_events: 'Vorrat', taken_full: 'genommen', taken_part: 'teilweise', taken_miss: 'vergessen',
   open_list: 'Liste öffnen', refilled: 'eingetragen', pack_unknown: 'Packungsgröße in der App eintragen — oder Menge eingeben:',
 };
 const EN = {
@@ -141,6 +145,10 @@ const EN = {
   r_edit: 'changed', r_created: 'created', r_empty: 'marked empty', r_cooked: 'cooked', bought_extra: 'Bought a pack',
   other_amount: 'Other amount', add: 'Add', as_needed: 'as needed', not_counted: 'not counted', for_person: 'for',
   med_hint: 'Doses are ticked off in the Orbit app. Here you only add what was bought on top.',
+  cleaning_h: 'Cleaning', shifts_h: 'Shifts', plants_h: 'Water the plants', all_members: 'Everyone', water_done: 'watered',
+  who_watered: 'Who watered it?', who_cleaned: 'Who did it?', no_plants_due: 'Nothing to water today.',
+  tap_undo: 'Tap to undo', who_gets: 'Who gets it?', nobody_gets: 'Whoever goes shopping', gets: 'gets it',
+  med_history: 'Last 14 days', med_events: 'Stock', taken_full: 'taken', taken_part: 'partly', taken_miss: 'missed',
   open_list: 'Open list', refilled: 'added', pack_unknown: 'Set the pack size in the app — or enter an amount:',
 };
 
@@ -176,15 +184,15 @@ const listEmoji = (l) => {
 };
 const FONT_ZOOM = { normal: 1, large: 1.15, xlarge: 1.3 };
 
-const TODAY_PANELS = ['hints', 'daypart', 'people', 'events', 'tasks', 'done', 'shopping', 'meals', 'status', 'timers', 'points', 'waste'];
+const TODAY_PANELS = ['hints', 'daypart', 'people', 'events', 'tasks', 'cleaning', 'plants', 'shifts', 'done', 'shopping', 'meals', 'status', 'timers', 'points', 'waste'];
 const PANEL_LABELS = {
   de: {
     hints: 'Hinweis-Leiste oben', daypart: 'Morgens/abends: Guten Morgen bzw. Für morgen', people: 'Wer macht was? (Personen antippen)', events: 'Termine', tasks: 'Heute zu tun', done: 'Heute erledigt', shopping: 'Einkaufsliste',
-    meals: 'Heute gibt es (Essensplan)', status: 'Wer ist wo? und Pinnwand', timers: 'Timer', points: 'Punkte', waste: 'Müllabfuhr',
+    meals: 'Heute gibt es (Essensplan)', status: 'Wer ist wo? und Pinnwand', timers: 'Timer', points: 'Punkte', waste: 'Müllabfuhr', cleaning: 'Putzplan', plants: 'Blumen gießen', shifts: 'Dienstplan',
   },
   en: {
     hints: 'Hint bar at the top', daypart: 'Mornings/evenings: good morning or for tomorrow', people: 'Who does what? (tap a person)', events: 'Events', tasks: 'To do today', done: 'Done today', shopping: 'Shopping list',
-    meals: 'Today’s meal (meal plan)', status: 'Who is where? and pinboard', timers: 'Timers', points: 'Points', waste: 'Bin collection',
+    meals: 'Today’s meal (meal plan)', status: 'Who is where? and pinboard', timers: 'Timers', points: 'Points', waste: 'Bin collection', cleaning: 'Cleaning', plants: 'Water the plants', shifts: 'Shifts',
   },
 };
 
@@ -394,6 +402,13 @@ class OrbitFamilyCard extends HTMLElement {
       this._toast(`${this.t('error')}: ${err && err.message ? err.message : err}`, true);
       return null;
     }
+  }
+
+  /** Kurz ein Stern mit Text (Punkte gebucht). */
+  _celebrateNow(text) {
+    this._celebrate = { text: `${text} ★ · ${this.t('great')}`, until: Date.now() + 1800 };
+    setTimeout(() => this._render(), 1900);
+    this._render();
   }
 
   async _ws(type, extra = {}) {
@@ -648,11 +663,18 @@ class OrbitFamilyCard extends HTMLElement {
       <div class="task-who">${people}</div></div>`;
   }
 
+  /**
+   * Ein Artikel (0.8 schlanker): Antippen hakt nicht sofort ab — der Artikel wird durchgestrichen und erst nach drei
+   * Sekunden abgehakt; noch einmal antippen nimmt es zurück. Wer es holt, steht als kleines Bild daneben.
+   */
   _itemRow(list, i) {
-    return `<div class="item ${i.checked ? 'is-done' : ''}" data-act="toggle-item" data-list="${esc(list.id)}" data-id="${esc(i.id)}" data-checked="${i.checked ? 1 : 0}">
-      <span class="box ${i.checked ? 'on' : ''}">${i.checked ? '✓' : ''}</span>
-      <span class="item-name">${esc(i.name)}${i.pending ? ' <span class="chip pts">⏳</span>' : ''}</span>
-      ${i.quantity ? `<span class="qty">${esc(i.quantity)}</span>` : ''}
+    const soon = this._ui.soon && this._ui.soon[i.id];
+    const done = i.checked || Boolean(soon);
+    return `<div class="item ${done ? 'is-done' : ''} ${soon ? 'is-soon' : ''}" data-act="toggle-item" data-list="${esc(list.id)}" data-id="${esc(i.id)}" data-checked="${i.checked ? 1 : 0}">
+      <span class="box ${done ? 'on' : ''}">${done ? '✓' : ''}</span>
+      <span class="item-name">${esc(i.name)}${i.quantity ? ` <span class="qty">${esc(i.quantity)}</span>` : ''}${i.pending ? ' <span class="chip pts">⏳</span>' : ''}
+        ${soon ? `<span class="soon-hint">${esc(this.t('tap_undo'))}</span>` : ''}</span>
+      <span class="item-who">${i.assignedTo ? this._avatar(i.assignedTo, 22) : ''}</span>
       <button class="icon-btn" data-act="edit-item" data-list="${esc(list.id)}" data-id="${esc(i.id)}" aria-label="${esc(this.t('edit'))}">✎</button>
     </div>`;
   }
@@ -719,11 +741,68 @@ class OrbitFamilyCard extends HTMLElement {
       status: () => this._statusPanel(),
       people: () => this._peopleStrip(),
       daypart: () => this._daypart(),
+      cleaning: () => this._cleaningPanel(),
+      plants: () => this._plantsPanel(),
+      shifts: () => this._shiftsPanel(),
       waste: () => (s.waste && s.waste.length ? `<section class="panel"><h3>${esc(this.t('waste'))}</h3>${s.waste.slice(0, 4).map((w) => `<div class="waste"><span>${esc(w.emoji)} ${esc(w.name)}</span><span class="chip ${w.next === addDays(this._today, 1) ? 'now' : ''}">${esc(this._relDay(w.next))}${w.assigneeName ? ` · ${esc(w.assigneeName)}` : ''}</span></div>`).join('')}</section>` : ''),
     };
     const top = ['hints', 'people', 'daypart'];
     const head = this._todayPanels.filter((k) => top.includes(k)).map((k) => panels[k]()).join('');
     return `${head}<div class="grid three masonry">${this._todayPanels.filter((k) => !top.includes(k)).map((k) => panels[k]()).join('')}</div>`;
+  }
+
+  // ----------------------------------------------------------------- Putzplan, Dienstplan, Pflanzen (0.8)
+
+  _dutyWho(d) {
+    if (d.forAll) return `<span class="chip">${esc(this.t('all_members'))}</span>`;
+    return d.person ? this._avatar(d.person, 24) : '';
+  }
+
+  _cleaningPanel() {
+    const list = ((this._state && this._state.cleaning) || []).filter((c) => c.day === this._today);
+    if (!list.length) return '';
+    const open = list.filter((c) => !c.done).length;
+    return `<section class="panel"><h3>🧽 ${esc(this.t('cleaning_h'))} <span class="count ${open ? '' : 'ok'}">${open || '✓'}</span></h3>
+      ${list.map((c) => `<div class="task duty ${c.done ? 'is-done' : ''}" data-act="cleaning" data-id="${esc(c.id)}" data-day="${esc(c.day)}" data-done="${c.done ? 1 : 0}" data-all="${c.forAll ? 1 : 0}" data-title="${esc(c.title)}">
+        <span class="check ${c.done ? 'on' : ''}">${c.done ? '✓' : ''}</span>
+        <span class="task-title">${esc(c.title)}</span>
+        <span class="task-who">${this._dutyWho(c)}</span></div>`).join('')}</section>`;
+  }
+
+  _shiftsPanel() {
+    const all = (this._state && this._state.shifts) || [];
+    const tomorrow = addDays(this._today, 1);
+    const today = all.filter((x) => x.day === this._today);
+    const next = all.filter((x) => x.day === tomorrow);
+    if (!today.length && !next.length) return '';
+    const row = (x) => `<div class="event"><div class="event-time">${esc(this._fmtTime(x.start))}–${esc(this._fmtTime(x.end))}</div>
+      <div class="event-main"><div class="event-title">${esc(x.title || this.t('shifts_h'))}</div>${x.personName ? `<div class="muted small">${esc(x.personName)}</div>` : ''}</div>
+      <div class="task-who">${x.person ? this._avatar(x.person, 22) : ''}</div></div>`;
+    return `<section class="panel"><h3>🗓️ ${esc(this.t('shifts_h'))}</h3>
+      ${today.length ? today.map(row).join('') : `<p class="muted">${esc(this.t('nothing_today'))}</p>`}
+      ${next.length ? `<h4>${esc(this.t('tomorrow'))}</h4>${next.slice(0, 4).map(row).join('')}` : ''}</section>`;
+  }
+
+  _plantsPanel() {
+    const plants = (this._state && this._state.plants) || [];
+    const due = plants.filter((p) => p.due || p.wateredToday);
+    if (!plants.length) return '';
+    if (!due.length) return '';
+    return `<section class="panel"><h3>🪴 ${esc(this.t('plants_h'))} <span class="count ${due.some((p) => !p.wateredToday) ? '' : 'ok'}">${due.filter((p) => !p.wateredToday).length || '✓'}</span></h3>
+      ${due.map((p) => `<div class="task duty ${p.wateredToday ? 'is-done' : ''}" ${p.wateredToday ? '' : `data-act="water" data-id="${esc(p.id)}"`}>
+        <span class="check ${p.wateredToday ? 'on' : ''}">${p.wateredToday ? '✓' : ''}</span>
+        <span class="task-title">${esc(p.symbol)} ${esc(p.name)}${p.room ? ` <span class="muted small">· ${esc(p.room)}</span>` : ''}
+          ${p.wateredToday && p.lastWateredByName ? `<span class="muted small"> · ${esc(this.t('water_done'))}: ${esc(p.lastWateredByName.split(' ')[0])}</span>` : ''}
+          ${!p.wateredToday && p.nextWater && p.nextWater < this._today ? ` <span class="chip bad">${esc(this.t('overdue'))}</span>` : ''}</span>
+        <span class="task-who">${p.who.length === 1 ? this._avatar(p.who[0], 24) : p.who.length > 1 ? `<span class="chip">${esc(this.t('all_members'))}</span>` : ''}</span></div>`).join('')}</section>`;
+  }
+
+  /** „Wer hat es gemacht?“ für Putzplan („Alle“) und Pflanzen — wer antippt, ist gemeint. */
+  _sheetWhoFor(sh) {
+    const options = sh.options && sh.options.length ? sh.options : this._members.map((m) => m.id);
+    return `<h2>${esc(this.t(sh.what === 'water' ? 'who_watered' : 'who_cleaned'))}</h2><p class="muted">${esc(sh.title || '')}</p>
+      <div class="who">${options.map((id) => `<button class="who-btn" data-act="who-pick" data-member="${esc(id)}">${this._avatar(id, 64)}<span>${esc(this._member(id) ? this._member(id).name.split(' ')[0] : '?')}</span></button>`).join('')}</div>
+      <div class="sheet-actions"><button class="pill ghost" data-act="close">${esc(this.t('close'))}</button></div>`;
   }
 
   /** Leiste „Wer macht was?“: jede Person mit offenen Aufgaben heute — antippen öffnet ihre Ansicht. */
@@ -1360,8 +1439,32 @@ class OrbitFamilyCard extends HTMLElement {
       <p class="stock-qty">${esc(this._medStock(m))}</p>${reach ? `<p class="${m.low ? 'warn-text' : 'muted'}">${esc(reach)}</p>` : ''}
       ${m.stock != null ? `${pack}
       <form class="add pack-form" data-form="med-amount" data-id="${esc(m.id)}"><input id="in-med-${esc(m.id)}" type="number" min="0.5" step="0.5" max="10000" inputmode="decimal" placeholder="${esc(this.t('other_amount'))} (${esc(m.unitMany)})"><button class="pill" type="submit">${esc(this.t('add'))}</button></form>` : ''}
+      <h3>${esc(this.t('med_history'))}</h3>${this._medHistory(m)}
       <p class="muted small">${esc(this.t('med_hint'))}</p>
       <div class="sheet-actions"><button class="pill ghost" data-act="close">${esc(this.t('close'))}</button></div>`;
+  }
+
+  /** 14 Tage als Punkte (grün genommen, gelb teilweise, rot vergessen) und die letzten Vorrats-Änderungen. */
+  _medHistory(m) {
+    const h = this._ui.medLog;
+    if (!h || h.id !== m.id || h.loading) return `<p class="muted">${esc(this.t('loading_history'))}</p>`;
+    if (h.error) return `<p class="bad-text">${esc(h.error)}</p>`;
+    const days = h.data.days || [];
+    const count = (st) => days.filter((x) => x.state === st).length;
+    const dots = days.map((x) => {
+      const [y, mo, dd] = x.day.split('-').map(Number);
+      const wd = new Date(y, mo - 1, dd).toLocaleDateString(this._locale(), { weekday: 'narrow' });
+      return `<div class="med-day ${x.state}" title="${esc(x.day)}"><span class="med-dot">${x.state === 'full' ? '✓' : x.state === 'missed' ? '✕' : x.state === 'partial' ? '½' : ''}</span><span class="muted small">${esc(wd)}</span></div>`;
+    }).join('');
+    const events = (h.data.events || []).slice(0, 5).map((e) => {
+      const at = new Date(e.at);
+      const what = e.kind === 'correct' ? `= ${e.count}` : `${(e.amount || 0) < 0 ? '−' : '+'}${Math.abs(e.amount || 0)} ${m.unitMany}`;
+      return `<div class="hist-row"><span class="hist-delta ${(e.amount || 0) < 0 ? 'down' : 'up'}">${esc(what)}</span><span></span>
+        <span class="muted small">${esc(e.byName || '')}</span><span class="muted small hist-when">${esc(at.toLocaleDateString(this._locale(), { day: 'numeric', month: 'numeric' }))}</span></div>`;
+    }).join('');
+    return `<div class="med-days">${dots}</div>
+      <p class="muted small">✓ ${count('full')} ${esc(this.t('taken_full'))} · ½ ${count('partial')} ${esc(this.t('taken_part'))} · ✕ ${count('missed')} ${esc(this.t('taken_miss'))}</p>
+      ${events ? `<h4>${esc(this.t('med_events'))}</h4><div class="hist-list">${events}</div>` : ''}`;
   }
 
   async _openPantryItem(id) {
@@ -1526,6 +1629,10 @@ class OrbitFamilyCard extends HTMLElement {
     return `<h2>${esc(item.name)}</h2><form data-form="edit-item" data-list="${esc(listId)}" data-id="${esc(itemId)}" class="stack">
       <label>${esc(this.t('name'))}<input id="in-edit-name" value="${esc(item.name)}"></label>
       <label>${esc(this.t('quantity'))}<input id="in-edit-qty" value="${esc(item.quantity || '')}" placeholder="z. B. 2 l"></label>
+      <div class="who-gets"><span class="muted small">${esc(this.t('who_gets'))}</span><div class="chips">
+        <button type="button" class="pill sel ${item.assignedTo ? '' : 'on'}" data-act="assign-item" data-list="${esc(listId)}" data-id="${esc(itemId)}" data-member="">${esc(this.t('nobody_gets'))}</button>
+        ${this._members.map((m) => `<button type="button" class="pill sel ${item.assignedTo === m.id ? 'on' : ''}" data-act="assign-item" data-list="${esc(listId)}" data-id="${esc(itemId)}" data-member="${esc(m.id)}">${this._avatar(m.id, 20)} ${esc(m.name.split(' ')[0])}</button>`).join('')}
+      </div></div>
       <div class="sheet-actions"><button class="pill solid" type="submit">${esc(this.t('save'))}</button>
       <button class="pill danger" type="button" data-act="delete-item" data-list="${esc(listId)}" data-id="${esc(itemId)}">${esc(this.t('delete'))}</button>
       <button class="pill ghost" type="button" data-act="close">${esc(this.t('close'))}</button></div></form>`;
@@ -1602,6 +1709,7 @@ class OrbitFamilyCard extends HTMLElement {
     if (sh.kind === 'stock') inner = this._sheetStock(sh.id);
     if (sh.kind === 'pantry-item') inner = this._sheetPantryItem(sh.id);
     if (sh.kind === 'med') inner = this._sheetMed(sh.id);
+    if (sh.kind === 'who-for') inner = this._sheetWhoFor(sh);
     if (sh.kind === 'new-event') inner = `<h2>${esc(this.t('new_event_btn'))}</h2>${this._eventForm(null, sh.day)}`;
     if (!inner) return '';
     return `<div class="scrim" data-act="close"></div><div class="sheet ${sh.kind === 'recipe' ? 'wide' : ''}" role="dialog">${inner}</div>`;
@@ -1921,7 +2029,12 @@ class OrbitFamilyCard extends HTMLElement {
         break;
       case 'med-open':
         this._ui.sheet = { kind: 'med', id: d.id };
+        this._ui.medLog = { id: d.id, loading: true };
         this._render();
+        this._ws('orbit/med_log', { med_id: d.id })
+          .then((data) => { if (this._ui.medLog && this._ui.medLog.id === d.id) this._ui.medLog = { id: d.id, data }; })
+          .catch((err) => { this._ui.medLog = { id: d.id, error: err && err.message ? err.message : String(err) }; })
+          .finally(() => { if (this._ui.sheet && this._ui.sheet.id === d.id) this._render(); });
         break;
       case 'med-refill': {
         const m = this._meds.find((x) => x.id === d.id);
@@ -2053,10 +2166,65 @@ class OrbitFamilyCard extends HTMLElement {
         this._ui.listId = d.id;
         this._render();
         break;
-      case 'toggle-item':
+      case 'toggle-item': {
         if (ev.target.closest('[data-act="edit-item"]')) break;
-        await this._act('update_item', { list_id: d.list, item_id: d.id, checked: d.checked !== '1' });
+        // Abgehaktes wieder öffnen: sofort. Offenes: erst nach drei Sekunden — bis dahin rückgängig per Tipp.
+        if (d.checked === '1') {
+          await this._act('update_item', { list_id: d.list, item_id: d.id, checked: false });
+          break;
+        }
+        this._ui.soon = this._ui.soon || {};
+        const pending = this._ui.soon[d.id];
+        if (pending) {
+          clearTimeout(pending);
+          delete this._ui.soon[d.id];
+          this._render();
+          break;
+        }
+        this._ui.soon[d.id] = setTimeout(async () => {
+          delete this._ui.soon[d.id];
+          await this._act('update_item', { list_id: d.list, item_id: d.id, checked: true });
+          this._render();
+        }, 3000);
+        this._render();
         break;
+      }
+      case 'assign-item':
+        await this._act('update_item', { list_id: d.list, item_id: d.id, assigned_to: d.member || null });
+        this._render();
+        break;
+      case 'cleaning': {
+        if (d.done === '1') {
+          await this._act('cleaning_done', { duty_id: d.id, day: d.day, done: false });
+          break;
+        }
+        if (d.all === '1' && this._members.length > 1) {
+          this._ui.sheet = { kind: 'who-for', what: 'cleaning', id: d.id, day: d.day, title: d.title };
+          this._render();
+          break;
+        }
+        const res = await this._act('cleaning_done', { duty_id: d.id, day: d.day, done: true }, `✓ ${d.title}`);
+        if (res && res.points) this._celebrateNow(`+${res.points} ${this.t('points')}`);
+        break;
+      }
+      case 'water': {
+        const p = ((this._state && this._state.plants) || []).find((x) => x.id === d.id);
+        if (!p) break;
+        this._ui.sheet = { kind: 'who-for', what: 'water', id: p.id, title: `${p.symbol} ${p.name}`, options: p.who.length > 1 ? p.who : [] };
+        this._render();
+        break;
+      }
+      case 'who-pick': {
+        const sh = this._ui.sheet;
+        if (!sh || sh.kind !== 'who-for') break;
+        this._ui.sheet = null;
+        this._render();
+        const res = sh.what === 'water'
+          ? await this._act('water_plant', { plant_id: sh.id, by: d.member }, `🪴 ${sh.title} ${this.t('water_done')}`)
+          : await this._act('cleaning_done', { duty_id: sh.id, day: sh.day, done: true, by: d.member }, `✓ ${sh.title}`);
+        if (res && res.points) this._celebrateNow(`+${res.points} ${this.t('points')}`);
+        break;
+      }
       case 'edit-item':
         ev.stopPropagation();
         this._ui.sheet = { kind: 'item', list: d.list, item: d.id };
@@ -2314,7 +2482,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .orbit.bubble .panel { border-radius: 30px; padding: 18px 18px 14px; }
 .orbit.bubble .panel.flat { padding: 0; }
 .orbit.bubble h3 { font-size: 1.2rem; }
-.orbit.bubble .task, .orbit.bubble .item { background: var(--o-bg); border-radius: 22px; margin: 3px 0; }
+.orbit.bubble .task { background: var(--o-bg); border-radius: 22px; margin: 3px 0; }
+.orbit.bubble .item { background: var(--o-bg); border-radius: 16px; margin: 2px 0; }
+.orbit.bubble .item.is-soon { background: var(--o-green-soft); }
 .orbit.bubble .task:hover, .orbit.bubble .item:hover { background: var(--o-green-soft); }
 .orbit.bubble .check { width: 44px; height: 44px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--o-green) 30%, transparent); }
 .orbit.bubble .pill { border-radius: 999px; box-shadow: 0 1px 1px rgba(20, 30, 25, 0.04); }
@@ -2478,12 +2648,26 @@ p { margin: 0; }
 .event { display: grid; grid-template-columns: 96px 1fr auto; gap: 10px; align-items: center; padding: 8px; border-radius: 14px; }
 .event-time { font-weight: 800; color: var(--o-green); font-variant-numeric: tabular-nums; font-size: 0.9rem; }
 .event-title { font-weight: 700; }
-.item { display: grid; grid-template-columns: auto 1fr auto auto; gap: 12px; align-items: center; padding: 10px 8px; border-radius: 14px; cursor: pointer; min-height: 48px; }
+.item { display: grid; grid-template-columns: auto 1fr auto auto; gap: 10px; align-items: center; padding: 6px 6px 6px 10px; border-radius: 12px; cursor: pointer; min-height: 44px; transition: opacity 0.2s, background 0.2s; }
 .item:hover { background: var(--o-bg); }
-.box { width: 30px; height: 30px; border-radius: 10px; border: 2.5px solid var(--o-green); display: grid; place-items: center; color: var(--o-bg); font-weight: 900; }
+.box { width: 24px; height: 24px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--o-green) 70%, transparent); display: grid; place-items: center; color: var(--o-bg); font-weight: 900; font-size: 0.8rem; }
 .box.on { background: var(--o-green); }
 .item.is-done .item-name { text-decoration: line-through; color: var(--o-muted); }
-.item-name { font-weight: 700; font-size: 1.05rem; }
+.item-name { font-weight: 600; font-size: 0.98rem; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; min-width: 0; }
+.item-name .qty { font-size: 0.78rem; padding: 1px 8px; }
+.item.is-soon { background: var(--o-green-soft); }
+.soon-hint { width: 100%; font-size: 0.72rem; font-weight: 700; color: var(--o-green); }
+.item-who { display: inline-flex; }
+.item .icon-btn { width: 32px; height: 32px; font-size: 0.95rem; opacity: 0.6; }
+.who-gets { display: grid; gap: 6px; }
+.who-gets .pill { min-height: 36px; padding: 6px 12px; }
+.task.duty .check { width: 32px; height: 32px; }
+.med-days { display: grid; grid-template-columns: repeat(14, 1fr); gap: 4px; margin: 6px 0; }
+.med-day { display: grid; justify-items: center; gap: 2px; }
+.med-dot { width: 100%; max-width: 30px; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; font-size: 0.72rem; font-weight: 800; background: var(--o-bg); color: var(--o-muted); }
+.med-day.full .med-dot { background: var(--o-green); color: var(--o-bg); }
+.med-day.partial .med-dot { background: var(--o-amber-soft); color: var(--o-amber); }
+.med-day.missed .med-dot { background: var(--o-red-soft); color: var(--o-red); }
 .qty { font-weight: 800; color: var(--o-green); background: var(--o-green-soft); border-radius: 999px; padding: 2px 10px; font-size: 0.85rem; white-space: nowrap; }
 .icon-btn { border: 0; background: transparent; color: var(--o-muted); font-size: 1.1rem; width: 40px; height: 40px; border-radius: 50%; }
 .ranking { display: grid; gap: 6px; }
