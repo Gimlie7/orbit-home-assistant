@@ -35,7 +35,7 @@
  * `strategy: { type: custom:orbit }` (baut die Seite „Familie“ von selbst).
  */
 
-const VERSION = '0.8.0';
+const VERSION = '0.8.1';
 
 const DE = {
   today: 'Heute', tasks: 'Aufgaben', calendar: 'Kalender', shopping: 'Einkauf', recipes: 'Rezepte', timer: 'Timer',
@@ -65,7 +65,7 @@ const DE = {
     'Wiederholungen, Erinnerungen und Unterpunkte bitte in der Orbit-App anlegen.', all_day_h: 'Ganztägig',
   prev_day: 'Tag zurück', next_day: 'Tag vor', during_day: 'Im Lauf des Tages',
   meals: 'Essensplan', no_meals: 'Noch nichts geplant — der Essensplan wird in der Orbit-App gefüllt.',
-  meals_today: 'Heute gibt es', open_recipe: 'Rezept öffnen', notify: 'Nachricht an', status: 'Wer ist wo?',
+  meals_today: 'Heute gibt es', open_recipe: 'Rezept öffnen', cooked_done: 'Gekocht – Aufgabe erledigt', step_timer: 'Timer', quick_timer: 'Timer zum Kochen', task_details: 'Aufgabe ansehen', watered_by: 'gegossen', cleaned_by: 'geputzt', notify: 'Nachricht an', status: 'Wer ist wo?',
   st_home: 'Zuhause', st_away: 'Unterwegs', st_late: 'Kommt später', st_none: 'Nichts gesagt', wall: 'Pinnwand',
   next_step: 'Schritt erledigt', all_steps_done: 'Alle Schritte erledigt 🎉', reset_cook: 'Von vorn',
   steps_done: 'Schritte', overdue_n: 'überfällig', birthday_today: 'hat heute Geburtstag', birthday_tomorrow: 'hat morgen Geburtstag',
@@ -78,6 +78,7 @@ const DE = {
   all_mine_done: 'Alles geschafft 🎉', first_today: 'Heute zuerst', tasks_n: 'Aufgaben',
   pantry: 'Vorrat', pantry_all: 'Alle', pantry_low: 'Knapp', pl_fridge: 'Kühlschrank', pl_cupboard: 'Vorratsschrank',
   pl_freezer: 'Tiefkühler', pl_household: 'Haushalt', pl_other: 'Sonstiges', search_pantry: 'Im Vorrat suchen …',
+  kind_food: 'Lebensmittel', sort_created: 'Wie angelegt', sort_name: 'A–Z', sort_urgent: 'Dringendes zuerst', sort_label: 'Reihenfolge',
   no_pantry: 'Der Vorrat ist leer — Artikel legt ihr in der Orbit-App an.', no_pantry_match: 'Nichts gefunden.',
   on_list: 'auf der Liste', stock_left: 'noch', stock_ask: 'Auf die Einkaufsliste setzen?', stock_to_list: 'Auf die Liste',
   stock_later: 'Später', stock_empty: 'aufgebraucht', stock_low_n: 'im Vorrat knapp', expires_soon: 'läuft ab',
@@ -92,7 +93,7 @@ const DE = {
   cleaning_h: 'Putzplan', shifts_h: 'Dienstplan', plants_h: 'Blumen gießen', all_members: 'Alle', water_done: 'gegossen',
   who_watered: 'Wer hat gegossen?', who_cleaned: 'Wer hat es erledigt?', no_plants_due: 'Heute muss nichts gegossen werden.',
   tap_undo: 'Antippen: rückgängig', who_gets: 'Wer holt es?', nobody_gets: 'Wer gerade einkauft', gets: 'holt',
-  med_history: 'Letzte 14 Tage', med_events: 'Vorrat', taken_full: 'genommen', taken_part: 'teilweise', taken_miss: 'vergessen',
+  med_history: 'Verlauf · 14 Tage', med_events: 'Nachgefüllt', moved_taken: 'genommen', moved_added: 'dazu', no_moves: 'In den letzten 14 Tagen wurde nichts genommen oder dazugekauft.', per_bottle: 'Jede Dose einzeln:',
   open_list: 'Liste öffnen', refilled: 'eingetragen', pack_unknown: 'Packungsgröße in der App eintragen — oder Menge eingeben:',
 };
 const EN = {
@@ -121,7 +122,7 @@ const EN = {
     'Please set up repeats, reminders and subtasks in the Orbit app.', all_day_h: 'All day',
   prev_day: 'Previous day', next_day: 'Next day', during_day: 'During the day',
   meals: 'Meal plan', no_meals: 'Nothing planned yet — the meal plan is filled in the Orbit app.',
-  meals_today: 'Today’s meal', open_recipe: 'Open recipe', notify: 'Notify', status: 'Who is where?',
+  meals_today: 'Today’s meal', open_recipe: 'Open recipe', cooked_done: 'Cooked – mark task done', step_timer: 'Timer', quick_timer: 'Cooking timer', task_details: 'View task', watered_by: 'watered', cleaned_by: 'cleaned', notify: 'Notify', status: 'Who is where?',
   st_home: 'Home', st_away: 'Out', st_late: 'Back later', st_none: 'No status', wall: 'Pinboard',
   next_step: 'Step done', all_steps_done: 'All steps done 🎉', reset_cook: 'Start over',
   steps_done: 'steps', overdue_n: 'overdue', birthday_today: 'has a birthday today', birthday_tomorrow: 'has a birthday tomorrow',
@@ -134,6 +135,7 @@ const EN = {
   all_mine_done: 'All done 🎉', first_today: 'First today', tasks_n: 'tasks',
   pantry: 'Stock', pantry_all: 'All', pantry_low: 'Running low', pl_fridge: 'Fridge', pl_cupboard: 'Pantry',
   pl_freezer: 'Freezer', pl_household: 'Household', pl_other: 'Other', search_pantry: 'Search the stock …',
+  kind_food: 'Food', sort_created: 'As added', sort_name: 'A–Z', sort_urgent: 'Most urgent first', sort_label: 'Order',
   no_pantry: 'The stock is empty — add items in the Orbit app.', no_pantry_match: 'Nothing found.',
   on_list: 'on the list', stock_left: 'left:', stock_ask: 'Put it on the shopping list?', stock_to_list: 'Add to list',
   stock_later: 'Later', stock_empty: 'used up', stock_low_n: 'running low', expires_soon: 'expires',
@@ -148,12 +150,26 @@ const EN = {
   cleaning_h: 'Cleaning', shifts_h: 'Shifts', plants_h: 'Water the plants', all_members: 'Everyone', water_done: 'watered',
   who_watered: 'Who watered it?', who_cleaned: 'Who did it?', no_plants_due: 'Nothing to water today.',
   tap_undo: 'Tap to undo', who_gets: 'Who gets it?', nobody_gets: 'Whoever goes shopping', gets: 'gets it',
-  med_history: 'Last 14 days', med_events: 'Stock', taken_full: 'taken', taken_part: 'partly', taken_miss: 'missed',
+  med_history: 'History · 14 days', med_events: 'Restocked', moved_taken: 'taken', moved_added: 'added', no_moves: 'Nothing was taken or bought in the last 14 days.', per_bottle: 'Each container:',
   open_list: 'Open list', refilled: 'added', pack_unknown: 'Set the pack size in the app — or enter an amount:',
 };
 
 const PALETTE = ['#2e7d32', '#1565c0', '#c2185b', '#ef6c00', '#6a1b9a', '#00838f', '#5d4037', '#ad1457'];
 const TIMER_PRESETS = [1, 3, 5, 8, 10, 12, 15, 20, 30, 45, 60];
+
+/**
+ * Minuten aus einem Rezeptschritt („10 Minuten köcheln“, „15–20 Min.“, „1 Std.“, „1,5 Stunden“, „30 sec“) —
+ * bei einer Spanne die längere Zeit; mehrere Angaben: die erste. Nichts gefunden → null.
+ */
+function stepMinutes(text) {
+  const m = /(\d+(?:[.,]\d+)?)(?:\s*(?:-|–|bis|to)\s*(\d+(?:[.,]\d+)?))?\s*(stunden|stunde|std\.?|hours?|hrs?|h\b|minuten|minute|min\.?|mins?|minutes?|sekunden|sek\.?|sec\.?|seconds?)/i.exec(String(text || ''));
+  if (!m) return null;
+  const n = Number((m[2] || m[1]).replace(',', '.'));
+  const unit = m[3].toLowerCase();
+  const min = /^(stunde|std|hour|hr|h)/.test(unit) ? n * 60 : /^(sek|sec)/.test(unit) ? n / 60 : n;
+  if (!(min > 0) || min > 24 * 60) return null;
+  return Math.max(1, Math.round(min * 2) / 2);
+}
 const TIMER_LABELS = [
   ['Nudeln', 'Pasta', '🍝'], ['Eier', 'Eggs', '🥚'], ['Pizza', 'Pizza', '🍕'], ['Kuchen', 'Cake', '🎂'],
   ['Tee', 'Tea', '🍵'], ['Reis', 'Rice', '🍚'], ['Pause', 'Break', '⏸️'],
@@ -532,6 +548,19 @@ class OrbitFamilyCard extends HTMLElement {
       .sort((a, b) => b.completedAt.localeCompare(a.completedAt));
   }
 
+  /** Heute Gegossenes und Geputztes als Zeilen für „Heute erledigt“. */
+  _doneDutiesToday() {
+    const s = this._state || {};
+    const row = (icon, title, sub, who) => `<div class="task duty is-done compact"><span class="check on">✓</span>
+      <div class="task-main"><div class="task-title">${icon} ${esc(title)}</div>${sub ? `<div class="chips"><span class="chip ok">✓ ${esc(sub)}</span></div>` : ''}</div>
+      <div class="task-who">${who}</div></div>`;
+    const plants = (s.plants || []).filter((p) => p.wateredToday)
+      .map((p) => row(esc(p.symbol || '🪴'), p.name, `${this.t('watered_by')}${p.lastWateredByName ? ` · ${p.lastWateredByName.split(' ')[0]}` : ''}`, ''));
+    const cleaning = (s.cleaning || []).filter((c) => c.day === this._today && c.done)
+      .map((c) => row('🧽', c.title, `${this.t('cleaned_by')}${c.personName ? ` · ${c.personName.split(' ')[0]}` : ''}`, this._dutyWho(c)));
+    return [...cleaning, ...plants];
+  }
+
   _eventsOn(key) {
     return ((this._state && this._state.events) || []).filter((e) => {
       if (e.allDay) return e.start <= key && e.end > key;
@@ -582,7 +611,11 @@ class OrbitFamilyCard extends HTMLElement {
           ? t.assignees.map((a) => this._avatar(a, 24)).join('')
           : `<span class="all">${esc(this.t('everyone'))}</span>`)
       : '';
-    return `<div class="task ${done ? 'is-done' : ''} ${compact ? 'compact' : ''}" data-act="open-task" data-id="${esc(t.id)}">
+    // Aufgabe mit Rezept („Kochen“, z. B. nach dem Einkauf): antippen öffnet gleich das Rezept (0.8.1).
+    const open = t.recipeId && !done
+      ? `data-act="open-recipe" data-id="${esc(t.recipeId)}" data-servings="${t.recipeServings || ''}" data-task="${esc(t.id)}"`
+      : `data-act="open-task" data-id="${esc(t.id)}"`;
+    return `<div class="task ${done ? 'is-done' : ''} ${compact ? 'compact' : ''} ${t.recipeId && !done ? 'has-recipe' : ''}" ${open}>
       <button class="check ${done ? 'on' : ''}" data-act="${done ? 'reopen' : by ? 'complete-by' : 'complete'}" data-id="${esc(!done && by ? by : t.id)}" data-task="${esc(t.id)}" aria-label="${esc(done ? this.t('reopen') : this.t('mark_done'))}">${done ? '✓' : ''}</button>
       <div class="task-main"><div class="task-title">${esc(t.title)}</div><div class="chips">${chips.join('')}</div></div>
       <div class="task-who">${who}</div>
@@ -711,7 +744,8 @@ class OrbitFamilyCard extends HTMLElement {
     const panels = {
       events: () => {
         const events = this._eventsOn(this._today);
-        const tomorrow = this._eventsOn(addDays(this._today, 1));
+        // Steht abends „Für morgen“ oben, kommen die Termine von morgen nicht noch einmal (0.8.1).
+        const tomorrow = this._daypartMode() === 'evening' ? [] : this._eventsOn(addDays(this._today, 1));
         return `<section class="panel"><h3>${esc(this.t('events_today'))}</h3>
           ${events.length ? events.map((e) => this._eventRow(e)).join('') : `<p class="muted">${esc(this.t('nothing_today'))}</p>`}
           ${tomorrow.length ? `<h4>${esc(this.t('tomorrow'))}</h4>${tomorrow.slice(0, 4).map((e) => this._eventRow(e)).join('')}` : ''}</section>`;
@@ -722,7 +756,12 @@ class OrbitFamilyCard extends HTMLElement {
         ${overdue.length ? `<details class="overdue" ${this._ui.overdueOpen ? 'open' : ''}><summary data-act="overdue-toggle"><span class="chip bad">${overdue.length} ${esc(this.t('overdue'))}</span></summary>
           ${overdue.slice(0, 5).map((t) => this._taskRow(t)).join('')}
           ${overdue.length > 5 && this._tabs.includes('tasks') ? `<button class="link" data-act="tab" data-tab="tasks">${esc(this.t('show_all'))} (${overdue.length})</button>` : ''}</details>` : ''}</section>`,
-      done: () => (done.length ? `<section class="panel"><h3>${esc(this.t('done_today'))} <span class="count ok">${done.length}</span></h3>${done.slice(0, 8).map((t) => this._taskRow(t, { compact: true })).join('')}</section>` : ''),
+      done: () => {
+        // Seit 0.8.1 auch Gegossenes und Geputztes von heute (stand vorher nur bei Pflanzen bzw. Putzplan).
+        const extra = this._doneDutiesToday();
+        const n = done.length + extra.length;
+        return n ? `<section class="panel"><h3>${esc(this.t('done_today'))} <span class="count ok">${n}</span></h3>${extra.join('')}${done.slice(0, 8).map((t) => this._taskRow(t, { compact: true })).join('')}</section>` : '';
+      },
       shopping: () => (list ? `<section class="panel"><h3>${esc(listEmoji(list))} ${esc(list.name)} <span class="count">${list.items.filter((i) => !i.checked).length}</span></h3>
         ${this._addItemForm(list)}
         ${list.items.filter((i) => !i.checked).slice(0, 8).map((i) => this._itemRow(list, i)).join('') || `<p class="muted">${esc(this.t('no_items'))}</p>`}</section>` : ''),
@@ -822,13 +861,18 @@ class OrbitFamilyCard extends HTMLElement {
   }
 
   /** Morgens (5–10 Uhr) der Tag auf einen Blick, abends (17–23 Uhr) schon der nächste. Sonst nichts. */
-  _daypart() {
-    if (this._config.daypart === false) return '';
+  /** 'morning' (5–10 Uhr), 'evening' (17–23 Uhr) oder null — nur wenn der Abschnitt auch angezeigt wird. */
+  _daypartMode() {
+    if (this._config.daypart === false || !this._todayPanels.includes('daypart')) return null;
     const h = new Date().getHours();
+    return h >= 5 && h < 10 ? 'morning' : h >= 17 && h < 23 ? 'evening' : null;
+  }
+
+  _daypart() {
+    const mode = this._daypartMode();
+    if (!mode) return '';
     const s = this._state;
-    const morning = h >= 5 && h < 10;
-    const evening = h >= 17 && h < 23;
-    if (!morning && !evening) return '';
+    const morning = mode === 'morning';
     const day = morning ? this._today : addDays(this._today, 1);
     const events = this._eventsOn(day).sort((a, b) => (a.allDay ? 0 : 1) - (b.allDay ? 0 : 1) || a.start.localeCompare(b.start));
     const tasks = this._openTasks().filter((t) => t.dueDay === day);
@@ -837,7 +881,8 @@ class OrbitFamilyCard extends HTMLElement {
     const w = this._config.weather && this._hass && this._hass.states[this._config.weather];
     const lines = [];
     if (morning && w) lines.push(`<div class="dp-line">🌤️ ${esc(w.attributes.temperature ?? '')}${esc(w.attributes.temperature_unit || '°')} · ${esc(this._hass.formatEntityState ? this._hass.formatEntityState(w) : w.state)}</div>`);
-    for (const e of events.slice(0, 5)) lines.push(`<div class="dp-line"><b>${esc(e.allDay ? this.t('all_day') : this._fmtTime(e.start))}</b> ${esc(e.title)}${(e.persons || []).map((p) => this._avatar(p, 20)).join('')}</div>`);
+    // Morgens stehen die Termine von heute schon unter „Termine“ — nicht doppelt.
+    if (!(morning && this._todayPanels.includes('events'))) for (const e of events.slice(0, 5)) lines.push(`<div class="dp-line"><b>${esc(e.allDay ? this.t('all_day') : this._fmtTime(e.start))}</b> ${esc(e.title)}${(e.persons || []).map((p) => this._avatar(p, 20)).join('')}</div>`);
     for (const b of waste) lines.push(`<div class="dp-line hot">${esc(b.emoji || '🗑️')} ${esc(b.name)} ${esc(this.t(morning ? 'waste_today' : 'waste_tomorrow'))}${b.assigneeName ? ` · ${esc(b.assigneeName)}` : ''}</div>`);
     for (const m of meals.slice(0, 2)) lines.push(`<div class="dp-line" ${m.recipeId ? `data-act="open-recipe" data-id="${esc(m.recipeId)}" data-servings="${m.servings || ''}"` : ''}>🍽️ ${esc(m.name)}</div>`);
     if (tasks.length) lines.push(`<div class="dp-line" data-act="tab" data-tab="tasks">✓ ${tasks.length} ${esc(this.t('tasks_n'))}: ${esc(tasks.slice(0, 3).map((t) => t.title).join(', '))}${tasks.length > 3 ? ' …' : ''}</div>`);
@@ -1302,7 +1347,6 @@ class OrbitFamilyCard extends HTMLElement {
     const reach = m.asNeeded ? this.t('as_needed') : m.daysLeft != null ? `${this.t('lasts')} ${m.daysLeft} ${this.t(m.daysLeft === 1 ? 'day1' : 'days')}` : '';
     return `<div class="stock med clickable ${state}" data-act="med-open" data-id="${esc(m.id)}" role="button" tabindex="0">
       <div class="stock-name">💊 ${esc(m.name)}<span class="stock-more" aria-hidden="true">›</span></div>
-      ${m.person ? `<div class="muted small">${esc(this.t('for_person'))} ${esc(m.person)}</div>` : ''}
       <div class="stock-qty">${esc(this._medStock(m))}</div>
       ${reach ? `<div class="muted small">${esc(reach)}</div>` : ''}</div>`;
   }
@@ -1311,27 +1355,42 @@ class OrbitFamilyCard extends HTMLElement {
     const all = this._pantry;
     const meds = this._meds;
     if (!all.length && !meds.length) return `<section class="panel"><div class="empty"><ha-icon icon="mdi:fridge-outline"></ha-icon><p class="muted">${esc(this.t('no_pantry'))}</p></div></section>`;
-    const order = ['household', 'fridge', 'cupboard', 'freezer', 'other'];
+    // Wie die Regale der App: Kühlschrank, Vorratsschrank, Tiefkühler (= Lebensmittel), Haushalt.
+    const order = ['fridge', 'cupboard', 'freezer', 'household', 'other'];
     const places = order.filter((pl) => all.some((p) => this._pantryPlace(p) === pl));
+    const foodPlaces = places.filter((pl) => pl !== 'household');
+    const isFood = (p) => this._pantryKind(p) === 'food';
+    const hasFood = all.some(isFood);
+    const hasHousehold = all.some((p) => !isFood(p));
     const sel = this._ui.pantryPlace || 'all';
+    const sort = this._pantrySort();
     const query = (this._ui.inputs['in-pantry'] || '').trim().toLowerCase();
     let items = sel === 'meds' ? [] : all;
     if (sel === 'low') items = items.filter((p) => p.low || p.empty);
+    else if (sel === 'food') items = items.filter(isFood);
     else if (sel !== 'all' && sel !== 'meds') items = items.filter((p) => this._pantryPlace(p) === sel);
     if (query) items = items.filter((p) => p.name.toLowerCase().includes(query));
+    items = this._sortPantry(items, sort);
     let medItems = sel === 'all' || sel === 'meds' ? meds : sel === 'low' ? meds.filter((m) => m.low || m.empty) : [];
     if (query) medItems = medItems.filter((m) => `${m.name} ${m.person}`.toLowerCase().includes(query));
+    medItems = this._sortMeds(medItems, sort);
     const lowCount = all.filter((p) => p.low || p.empty).length + meds.filter((m) => m.low || m.empty).length;
     const chip = (key, label, n) => `<button class="pill sel ${sel === key ? 'on' : ''}" data-act="pantry-place" data-place="${key}">${esc(label)} <span class="count">${n}</span></button>`;
+    const count = (pl) => all.filter((p) => this._pantryPlace(p) === pl).length;
     const chips = [
       chip('all', this.t('pantry_all'), all.length),
       lowCount ? chip('low', `⚠ ${this.t('pantry_low')}`, lowCount) : '',
-      ...(places.length > 1 ? places.map((pl) => chip(pl, this.t(`pl_${pl}`), all.filter((p) => this._pantryPlace(p) === pl).length)) : []),
+      hasFood && (hasHousehold || meds.length) ? chip('food', `🥫 ${this.t('kind_food')}`, all.filter(isFood).length) : '',
+      ...(foodPlaces.length > 1 ? foodPlaces.map((pl) => chip(pl, this.t(`pl_${pl}`), count(pl))) : []),
+      hasHousehold && (hasFood || meds.length) ? chip('household', `🧽 ${this.t('pl_household')}`, count('household')) : '',
       meds.length ? chip('meds', `💊 ${this.t('meds')}`, meds.length) : '',
     ].join('');
-    // Feste Reihenfolge (nach Namen, wie in der App) — beim Zählen springt nichts weg. Mit „Alle“ nach Lagerort.
-    const groups = sel === 'all' && !query && places.length > 1
-      ? places.map((pl) => [this.t(`pl_${pl}`), items.filter((p) => this._pantryPlace(p) === pl)])
+    const sorts = ['created', 'name', 'urgent'].map((k) => `<button class="pill sel small ${sort === k ? 'on' : ''}" data-act="pantry-sort" data-sort="${k}">${esc(this.t(`sort_${k}`))}</button>`).join('');
+    // Ordnen nur beim Öffnen und Umstellen (Reihenfolge fest) — beim Zählen springt nichts weg.
+    // Mit „Alle“ bzw. „Lebensmittel“ nach Regal.
+    const shelves = sel === 'all' ? places : sel === 'food' ? foodPlaces : [];
+    const groups = !query && shelves.length > 1
+      ? shelves.map((pl) => [this.t(`pl_${pl}`), items.filter((p) => this._pantryPlace(p) === pl)])
       : [[null, items]];
     const medBlock = medItems.length
       ? `${sel === 'meds' ? '' : `<h3 class="stock-h">💊 ${esc(this.t('meds'))} <span class="count">${medItems.length}</span></h3>`}
@@ -1342,8 +1401,46 @@ class OrbitFamilyCard extends HTMLElement {
         <div class="stock-grid">${list.map((p) => this._pantryTile(p)).join('')}</div>`).join('') + medBlock
       : `<p class="muted big-empty">${esc(this.t('no_pantry_match'))}</p>`;
     return `<div class="chips wrap">${chips}</div>
-      <div class="add"><input id="in-pantry" type="search" placeholder="${esc(this.t('search_pantry'))}" autocomplete="off"></div>
+      <div class="pantry-tools"><div class="add"><input id="in-pantry" type="search" placeholder="${esc(this.t('search_pantry'))}" autocomplete="off"></div>
+        <div class="chips sort-chips" role="group" aria-label="${esc(this.t('sort_label'))}"><span class="muted small">↕</span>${sorts}</div></div>
       ${body}`;
+  }
+
+  /** Lebensmittel oder Haushalt — wie pantryKindOf in der App (gewählte Art, sonst die des Regals). */
+  _pantryKind(p) {
+    if (p.kind === 'food' || p.kind === 'household') return p.kind;
+    return this._pantryPlace(p) === 'household' ? 'household' : 'food';
+  }
+
+  /** Reihenfolge im Vorrat (wie ⋮ → „Reihenfolge“ in der App), auf diesem Gerät gemerkt. */
+  _pantrySort() {
+    if (!this._ui.pantrySort) {
+      let saved = null;
+      try { saved = window.localStorage.getItem('orbit-pantry-sort'); } catch (_) { /* privat */ }
+      this._ui.pantrySort = ['created', 'name', 'urgent'].includes(saved) ? saved : 'created';
+    }
+    return this._ui.pantrySort;
+  }
+
+  _sortPantry(items, sort) {
+    const byName = (a, b) => a.name.localeCompare(b.name, this._locale());
+    if (sort === 'name') return [...items].sort(byName);
+    if (sort === 'urgent') {
+      // Wie die App: abgelaufen, bald ablaufend (3 Tage), leer, knapp, der Rest.
+      const today = new Date();
+      const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+      const soonKey = (() => { const d = new Date(today.getTime() + 3 * 86400000); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
+      const rank = (p) => (p.expires && p.expires < todayKey ? 0 : p.expires && p.expires <= soonKey ? 1 : p.empty ? 2 : p.low ? 3 : 4);
+      return [...items].sort((a, b) => rank(a) - rank(b) || (a.expires || '9').localeCompare(b.expires || '9') || byName(a, b));
+    }
+    return [...items].sort((a, b) => (a.added ?? Infinity) - (b.added ?? Infinity) || byName(a, b));
+  }
+
+  _sortMeds(meds, sort) {
+    const byName = (a, b) => a.name.localeCompare(b.name, this._locale());
+    if (sort === 'urgent') return [...meds].sort((a, b) => (a.daysLeft ?? 999) - (b.daysLeft ?? 999) || byName(a, b));
+    if (sort === 'created') return [...meds].sort((a, b) => (a.added ?? Infinity) - (b.added ?? Infinity) || byName(a, b));
+    return [...meds].sort(byName);
   }
 
   /** Fenster eines Vorratsartikels: zählen, +1 Packung, Haltbarkeit, Liste, Verlauf mit Kurve. */
@@ -1426,45 +1523,62 @@ class OrbitFamilyCard extends HTMLElement {
     return `${chart}${stats}<div class="hist-list">${rows}</div>`;
   }
 
-  /** Fenster eines Medikaments: Vorrat, Reichweite, „Packung zugekauft“ (kein −/+ — eingenommen wird in der App). */
+  /**
+   * Fenster eines Medikaments: Vorrat, Reichweite, „Packung zugekauft“ (kein −/+ — eingenommen wird in der App).
+   * Seit 0.8.1 ein Eintrag für alle (gleicher Name); hat jede Person ihre eigene Dose, wird je Dose nachgefüllt.
+   */
   _sheetMed(id) {
     const m = this._meds.find((x) => x.id === id);
     if (!m) return '';
     const reach = m.asNeeded ? this.t('as_needed') : m.daysLeft != null ? `${this.t('lasts')} ${m.daysLeft} ${this.t(m.daysLeft === 1 ? 'day1' : 'days')}` : '';
-    const pack = m.packSize
-      ? `<button class="pill solid" data-act="med-refill" data-id="${esc(m.id)}">📦 ${esc(this.t('bought_extra'))} (+${m.packSize} ${esc(m.unitMany)})</button>`
-      : `<p class="muted small">${esc(this.t('pack_unknown'))}</p>`;
+    const parts = Array.isArray(m.parts) ? m.parts : [];
+    let refill = '';
+    if (parts.length > 1) {
+      refill = `<p class="muted small">${esc(this.t('per_bottle'))}</p><div class="med-parts">${parts.map((p) => `<div class="med-part">
+        <span class="med-part-name">${esc(p.person || m.name)}</span><span class="muted small">${esc(this._medStock({ ...m, stock: p.stock }))}</span>
+        ${p.packSize ? `<button class="pill" data-act="med-refill" data-id="${esc(p.id)}">📦 +${p.packSize}</button>` : ''}</div>`).join('')}</div>`;
+    } else if (m.stock != null) {
+      const pack = m.packSize
+        ? `<button class="pill solid" data-act="med-refill" data-id="${esc(m.id)}">📦 ${esc(this.t('bought_extra'))} (+${m.packSize} ${esc(m.unitMany)})</button>`
+        : `<p class="muted small">${esc(this.t('pack_unknown'))}</p>`;
+      refill = `${pack}
+      <form class="add pack-form" data-form="med-amount" data-id="${esc(m.id)}"><input id="in-med-${esc(m.id)}" type="number" min="0.5" step="0.5" max="10000" inputmode="decimal" placeholder="${esc(this.t('other_amount'))} (${esc(m.unitMany)})"><button class="pill" type="submit">${esc(this.t('add'))}</button></form>`;
+    }
     return `<h2>💊 ${esc(m.name)}</h2>
-      ${m.person ? `<p class="muted">${esc(this.t('for_person'))} ${esc(m.person)}</p>` : ''}
       <p class="stock-qty">${esc(this._medStock(m))}</p>${reach ? `<p class="${m.low ? 'warn-text' : 'muted'}">${esc(reach)}</p>` : ''}
-      ${m.stock != null ? `${pack}
-      <form class="add pack-form" data-form="med-amount" data-id="${esc(m.id)}"><input id="in-med-${esc(m.id)}" type="number" min="0.5" step="0.5" max="10000" inputmode="decimal" placeholder="${esc(this.t('other_amount'))} (${esc(m.unitMany)})"><button class="pill" type="submit">${esc(this.t('add'))}</button></form>` : ''}
+      ${refill}
       <h3>${esc(this.t('med_history'))}</h3>${this._medHistory(m)}
       <p class="muted small">${esc(this.t('med_hint'))}</p>
       <div class="sheet-actions"><button class="pill ghost" data-act="close">${esc(this.t('close'))}</button></div>`;
   }
 
-  /** 14 Tage als Punkte (grün genommen, gelb teilweise, rot vergessen) und die letzten Vorrats-Änderungen. */
+  /** Allgemeiner Verlauf: je Tag, wie viel genommen wurde und dazukam (alle zusammen), dazu das Nachfüllen. */
   _medHistory(m) {
     const h = this._ui.medLog;
     if (!h || h.id !== m.id || h.loading) return `<p class="muted">${esc(this.t('loading_history'))}</p>`;
     if (h.error) return `<p class="bad-text">${esc(h.error)}</p>`;
-    const days = h.data.days || [];
-    const count = (st) => days.filter((x) => x.state === st).length;
-    const dots = days.map((x) => {
-      const [y, mo, dd] = x.day.split('-').map(Number);
-      const wd = new Date(y, mo - 1, dd).toLocaleDateString(this._locale(), { weekday: 'narrow' });
-      return `<div class="med-day ${x.state}" title="${esc(x.day)}"><span class="med-dot">${x.state === 'full' ? '✓' : x.state === 'missed' ? '✕' : x.state === 'partial' ? '½' : ''}</span><span class="muted small">${esc(wd)}</span></div>`;
-    }).join('');
+    const num = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
+    const unit = (v) => (v === 1 ? m.unitOne : m.unitMany);
+    const dayLabel = (key) => {
+      const [y, mo, dd] = key.split('-').map(Number);
+      return new Date(y, mo - 1, dd).toLocaleDateString(this._locale(), { weekday: 'short', day: 'numeric', month: 'numeric' });
+    };
+    const moves = (h.data.moves || []).filter((d) => d.taken > 0 || d.added > 0);
+    const sum = (k) => moves.reduce((s, d) => s + d[k], 0);
+    const rows = moves.slice().reverse().map((d) => `<div class="move-row"><span class="muted small move-day">${esc(dayLabel(d.day))}</span>
+      ${d.taken > 0 ? `<span class="move-amt down">−${esc(num(d.taken))}</span>` : '<span></span>'}
+      ${d.added > 0 ? `<span class="move-amt up">+${esc(num(d.added))}</span>` : '<span></span>'}</div>`).join('');
+    const summary = moves.length
+      ? `<p class="move-sum"><span class="move-amt down">−${esc(num(sum('taken')))}</span> ${esc(unit(sum('taken')))} ${esc(this.t('moved_taken'))} · <span class="move-amt up">+${esc(num(sum('added')))}</span> ${esc(this.t('moved_added'))}</p>`
+      : `<p class="muted">${esc(this.t('no_moves'))}</p>`;
     const events = (h.data.events || []).slice(0, 5).map((e) => {
       const at = new Date(e.at);
-      const what = e.kind === 'correct' ? `= ${e.count}` : `${(e.amount || 0) < 0 ? '−' : '+'}${Math.abs(e.amount || 0)} ${m.unitMany}`;
-      return `<div class="hist-row"><span class="hist-delta ${(e.amount || 0) < 0 ? 'down' : 'up'}">${esc(what)}</span><span></span>
-        <span class="muted small">${esc(e.byName || '')}</span><span class="muted small hist-when">${esc(at.toLocaleDateString(this._locale(), { day: 'numeric', month: 'numeric' }))}</span></div>`;
+      const what = e.kind === 'correct' ? `= ${num(e.count || 0)}` : `${(e.amount || 0) < 0 ? '−' : '+'}${num(Math.abs(e.amount || 0))}`;
+      return `<div class="move-row"><span class="muted small move-day">${esc(at.toLocaleDateString(this._locale(), { day: 'numeric', month: 'numeric', year: '2-digit' }))}</span>
+        <span class="move-amt ${(e.amount || 0) < 0 ? 'down' : 'up'}">${esc(what)} ${esc(m.unitMany)}</span><span class="muted small move-who">${esc(e.byName || '')}</span></div>`;
     }).join('');
-    return `<div class="med-days">${dots}</div>
-      <p class="muted small">✓ ${count('full')} ${esc(this.t('taken_full'))} · ½ ${count('partial')} ${esc(this.t('taken_part'))} · ✕ ${count('missed')} ${esc(this.t('taken_miss'))}</p>
-      ${events ? `<h4>${esc(this.t('med_events'))}</h4><div class="hist-list">${events}</div>` : ''}`;
+    return `${summary}${rows ? `<div class="move-list">${rows}</div>` : ''}
+      ${events ? `<h4>${esc(this.t('med_events'))}</h4><div class="move-list">${events}</div>` : ''}`;
   }
 
   async _openPantryItem(id) {
@@ -1681,12 +1795,28 @@ class OrbitFamilyCard extends HTMLElement {
         ${lists.length ? `<h4>🛒 ${esc(this.t('to_shopping'))}</h4><div class="chips wrap">${lists.map((l) => `<button class="pill" data-act="recipe-to-list" data-id="${esc(r.id)}" data-list="${esc(l.id)}" data-servings="${servings}">+ ${esc(l.name)}</button>`).join('')}</div>` : ''}
       </div><div>
         <h4>${esc(this.t('steps'))} ${steps.length ? `<span class="count">${cook.steps.size}/${steps.length}</span>` : ''}</h4>
-        <ol class="steps">${steps.map((st, n) => `<li class="step ${cook.steps.has(n) ? 'is-done' : ''} ${n === current ? 'current' : ''}" data-act="step" data-i="${n}">${esc(st)}</li>`).join('')}</ol>
+        <ol class="steps">${steps.map((st, n) => {
+          const min = stepMinutes(st);
+          const timer = min ? `<button class="pill step-timer" data-act="timer-start" data-min="${min}" data-label="${esc(`${r.name} · ${n + 1}.`)}" data-emoji="🍳" data-stay="1">⏲️ ${esc(String(min).replace('.', ','))} ${esc(this.t('min'))}</button>` : '';
+          return `<li class="step ${cook.steps.has(n) ? 'is-done' : ''} ${n === current ? 'current' : ''}" data-act="step" data-i="${n}">${esc(st)}${timer}</li>`;
+        }).join('')}</ol>
         ${steps.length ? (current >= 0 ? `<button class="pill solid big" data-act="next-step" data-n="${steps.length}">✓ ${esc(this.t('next_step'))} (${current + 1}/${steps.length})</button>` : `<p class="ok-text">${esc(this.t('all_steps_done'))}</p>`) : ''}
         ${cook.steps.size || cook.ings.size ? `<button class="link" data-act="cook-reset">↺ ${esc(this.t('reset_cook'))}</button>` : ''}
-        ${r.prepTimeMinutes ? `<button class="pill solid" data-act="timer-start" data-min="${r.prepTimeMinutes}" data-label="${esc(r.name)}" data-emoji="🍳">⏲️ ${esc(this.t('start_timer'))}: ${r.prepTimeMinutes} ${esc(this.t('min'))}</button>` : ''}
+        ${r.prepTimeMinutes ? `<button class="pill solid" data-act="timer-start" data-min="${r.prepTimeMinutes}" data-label="${esc(r.name)}" data-emoji="🍳" data-stay="1">⏲️ ${esc(this.t('start_timer'))}: ${r.prepTimeMinutes} ${esc(this.t('min'))}</button>` : ''}
+        <h4>⏲️ ${esc(this.t('quick_timer'))}</h4>
+        <div class="chips wrap">${[3, 5, 10, 15, 20, 30, 45].map((m) => `<button class="pill small" data-act="timer-start" data-min="${m}" data-label="${esc(r.name)}" data-emoji="🍳" data-stay="1">${m} ${esc(this.t('min'))}</button>`).join('')}</div>
+        ${this._recipeTimers(r.name)}
+        ${this._ui.sheet && this._ui.sheet.task && this._task(this._ui.sheet.task) && this._task(this._ui.sheet.task).status !== 'done'
+          ? `<button class="pill solid big" data-act="complete" data-id="${esc(this._ui.sheet.task)}">✓ ${esc(this.t('cooked_done'))}</button>
+             <button class="link" data-act="open-task" data-id="${esc(this._ui.sheet.task)}">${esc(this.t('task_details'))}</button>` : ''}
       </div></div>
       <div class="sheet-actions"><button class="pill ghost" data-act="close">${esc(this.t('close'))}</button></div>`;
+  }
+
+  /** Laufende Timer dieses Rezepts, damit man sie beim Kochen sieht. */
+  _recipeTimers(name) {
+    const list = ((this._state && this._state.timers) || []).filter((tm) => tm.status === 'running' && (tm.label === name || tm.label.startsWith(`${name} · `)));
+    return list.length ? `<div class="recipe-timers">${list.map((tm) => this._timerCard(tm)).join('')}</div>` : '';
   }
 
   _cook(id) {
@@ -1999,6 +2129,11 @@ class OrbitFamilyCard extends HTMLElement {
         this._ui.pantryPlace = d.place;
         this._render();
         break;
+      case 'pantry-sort':
+        this._ui.pantrySort = d.sort;
+        try { window.localStorage.setItem('orbit-pantry-sort', d.sort); } catch (_) { /* privat */ }
+        this._render();
+        break;
       case 'pantry-low':
         this._ui.tab = 'pantry';
         this._ui.pantryPlace = 'low';
@@ -2037,7 +2172,7 @@ class OrbitFamilyCard extends HTMLElement {
           .finally(() => { if (this._ui.sheet && this._ui.sheet.id === d.id) this._render(); });
         break;
       case 'med-refill': {
-        const m = this._meds.find((x) => x.id === d.id);
+        const m = this._meds.find((x) => x.id === d.id || (x.ids || []).includes(d.id));
         const res = await this._act('refill_med', { med_id: d.id });
         if (res) this._toast(`💊 +${res.added} ${m ? m.name : ''} ${this.t('refilled')}`);
         break;
@@ -2247,7 +2382,7 @@ class OrbitFamilyCard extends HTMLElement {
         break;
       case 'open-recipe':
         if (this._ui.cook && this._ui.cook.recipe !== d.id) this._ui.cook = null;
-        this._ui.sheet = { kind: 'recipe', recipe: d.id };
+        this._ui.sheet = { kind: 'recipe', recipe: d.id, task: d.task || null };
         // Aus Tätigkeit oder Essensplan: gleich in der eingekauften bzw. geplanten Menge.
         this._ui.servings = Number(d.servings) > 0 ? Number(d.servings) : null;
         this._render();
@@ -2306,10 +2441,14 @@ class OrbitFamilyCard extends HTMLElement {
         this._render();
         break;
       case 'timer-start': {
+        ev.stopPropagation();
         const label = d.label || this._ui.inputs['in-timer-label'] || '';
         const emoji = d.emoji || this._ui.timerEmoji || '⏲️';
-        this._ui.sheet = null;
-        this._ui.tab = 'timer';
+        // Aus dem Rezept: das Rezept bleibt offen (man kocht ja weiter), der Timer erscheint darin.
+        if (!d.stay) {
+          this._ui.sheet = null;
+          this._ui.tab = 'timer';
+        }
         this._render();
         await this._act('start_timer', { seconds: Number(d.min) * 60, label, emoji, notify: this._ui.timerFor }, `⏲️ ${d.min} ${this.t('min')}`);
         this._ui.inputs['in-timer-label'] = '';
@@ -2662,12 +2801,24 @@ p { margin: 0; }
 .who-gets { display: grid; gap: 6px; }
 .who-gets .pill { min-height: 36px; padding: 6px 12px; }
 .task.duty .check { width: 32px; height: 32px; }
-.med-days { display: grid; grid-template-columns: repeat(14, 1fr); gap: 4px; margin: 6px 0; }
-.med-day { display: grid; justify-items: center; gap: 2px; }
-.med-dot { width: 100%; max-width: 30px; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; font-size: 0.72rem; font-weight: 800; background: var(--o-bg); color: var(--o-muted); }
-.med-day.full .med-dot { background: var(--o-green); color: var(--o-bg); }
-.med-day.partial .med-dot { background: var(--o-amber-soft); color: var(--o-amber); }
-.med-day.missed .med-dot { background: var(--o-red-soft); color: var(--o-red); }
+.pantry-tools { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+.pantry-tools > .add { flex: 1 1 220px; }
+.sort-chips { flex: 0 1 auto; align-items: center; gap: 6px; }
+.pill.small { padding: 4px 10px; font-size: 0.82rem; min-height: 0; }
+.step-timer { margin-left: 8px; padding: 2px 10px; font-size: 0.8rem; min-height: 0; vertical-align: middle; }
+.recipe-timers { display: grid; gap: 6px; margin: 8px 0; }
+.task.has-recipe .task-title::after { content: ' 📖'; }
+.move-list { display: grid; gap: 2px; margin: 4px 0 8px; }
+.move-row { display: grid; grid-template-columns: minmax(84px, auto) minmax(56px, auto) 1fr; gap: 10px; align-items: center; padding: 6px 10px; border-radius: 12px; background: var(--o-bg); }
+.move-row > * { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.move-who { text-align: right; }
+.move-amt { font-weight: 800; font-variant-numeric: tabular-nums; }
+.move-amt.down { color: var(--o-red); }
+.move-amt.up { color: var(--o-green); }
+.move-sum { margin: 4px 0 6px; }
+.med-parts { display: grid; gap: 4px; margin: 4px 0 8px; }
+.med-part { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; padding: 6px 10px; border-radius: 12px; background: var(--o-bg); }
+.med-part-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .qty { font-weight: 800; color: var(--o-green); background: var(--o-green-soft); border-radius: 999px; padding: 2px 10px; font-size: 0.85rem; white-space: nowrap; }
 .icon-btn { border: 0; background: transparent; color: var(--o-muted); font-size: 1.1rem; width: 40px; height: 40px; border-radius: 50%; }
 .ranking { display: grid; gap: 6px; }

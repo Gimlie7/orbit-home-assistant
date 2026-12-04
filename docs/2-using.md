@@ -30,7 +30,9 @@ on the circle, a star pops up, done. They see today first and at most twelve til
 
 From 5 to 10 o’clock “Today” starts with **☀️ Good morning**: weather, today’s events, the bins going out, what’s
 for dinner and the tasks due. From 17 to 23 o’clock it shows **🌙 For tomorrow** instead – so you can prepare in the
-evening. In between it stays out of the way. Switch it off under **Mornings/evenings** in the settings.
+evening. In between it stays out of the way. Switch it off under **Mornings/evenings** in the settings. Nothing is
+shown twice: in the morning today’s events stay under “Events”, in the evening tomorrow’s events are only in “For
+tomorrow”.
 
 <img src="images/morning.webp" width="390" alt="Good morning"> <img src="images/evening.webp" width="390" alt="For tomorrow">
 
@@ -64,7 +66,7 @@ Everything you create in the app appears on the tablet by itself.
   the time left, today’s meal and how many tasks are overdue. Tap a timer or the overdue hint to jump there.
 * **Today’s events** and tomorrow’s.
 * **To do today** – only what is due today. Overdue tasks are folded away below (tap the red hint).
-* **Done today** – what was finished, by whom and at what time.
+* **Done today** – what was finished, by whom and at what time, including watered plants and cleaning jobs.
 * **Shopping list** – the list with the most open items; add and tick off right here.
 * **Today’s meal** from the meal plan – tap it to open the recipe in the planned servings.
 * **Who is where?** – everyone’s status from Orbit (🏠 home, 🚶 out, ⏰ back later; it expires after 12 hours like in
@@ -110,8 +112,9 @@ check again to reopen it (the points are booked back).
 * Change **Assigned to**: tap everyone or one or more people.
 * Change the **points** with − and +.
 * Mark it **Done** or **Move to tomorrow**.
-* Tasks like **“Cook: lasagne”** that Orbit creates after shopping for a recipe show a 🍳. **Open recipe** opens it
-  straight away in the servings you shopped for.
+* Tasks like **“Cook: lasagne”** that Orbit creates after shopping for a recipe show a 🍳 and 📖. **Tapping the task
+  opens the recipe** straight away in the servings you shopped for; **Cooked – mark task done** at the bottom ticks
+  it off, **View task** shows the task window.
 
 <img src="images/task-recipe.webp" width="700" alt="Task with Open recipe in the shopped servings">
 
@@ -158,8 +161,12 @@ events from Outlook, Google or subscribed calendars.
 
 ## Stock
 
-The tab **Stock** shows what is at home – sorted into the same shelves as in the app: household, fridge, pantry,
-freezer. Items are created in the Orbit app; here you count them.
+The tab **Stock** shows what is at home – sorted into the same shelves as in the app: fridge, pantry, freezer,
+household. Items are created in the Orbit app; here you count them.
+
+* **Filters** at the top: All, ⚠ Running low, 🥫 Food, each shelf, 🧽 Household and 💊 Medicines.
+* **Order** next to the search: **As added**, **A–Z** or **Most urgent first** (expired, expiring soon, used up,
+  running low). Each tablet remembers its choice.
 
 * **− and +** count one piece (or one pack, if the item counts in packs in the app). The order stays the same while
   you count – nothing jumps away.
@@ -179,8 +186,10 @@ freezer. Items are created in the Orbit app; here you count them.
 
 **Medicines** appear on their own shelf (💊) – only those that are visible to the whole family in the app (“Who sees
 the pills?” → everyone); medicines limited to certain people never show up on the tablet. They have no − and +
-(doses are ticked off in the app). Tap one for the stock, how long it lasts, and **Bought a pack** – for a pack that
-was bought on top. You can switch the shelf off in the card editor (“Medicines on the Stock tab”).
+(doses are ticked off in the app). Each medicine appears **once for the whole family**, even if several people take
+it. Tap one for the total stock, how long it lasts, **Bought a pack** – for a pack that was bought on top (with one
+button per container if everyone has their own) – and the **history of the last 14 days**: how much was taken and how
+much was added per day, for everyone together. You can switch the shelf off in the card editor (“Medicines on the Stock tab”).
 
 To let an appliance count for you (dishwasher → −1 tab), see the blueprint **Appliance uses up stock** in
 [4 · Entities and automations](4-automations.md#ready-made-blueprints).
@@ -196,7 +205,9 @@ Search at the top, categories below. Tap a recipe to open it:
 * **Servings** with − and + – the amounts are recalculated.
 * **Add to shopping list:** tap the list you want. The ingredients are added with the recalculated amounts – without
   duplicates.
-* **Start timer:** starts a timer with the preparation time.
+* **Start timer:** starts a timer with the preparation time. Steps that mention a time (“simmer for 10 minutes”,
+  “15–20 min”) have their own **⏲️ button**, and **Cooking timer** offers 3 to 45 minutes. The recipe stays open and
+  the running timers appear inside it.
 
 **Cooking mode:** tap ingredients to tick them off while you get them out, and tap steps when they are done. The
 current step is highlighted; the big **Step done** button moves on – handy with flour on your hands. **Start over**
