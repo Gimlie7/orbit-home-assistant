@@ -172,6 +172,13 @@ class OrbitClient:
         """Pflanze gegossen (0.8), {by}: wer gegossen hat."""
         return await self._request("POST", f"/v1/plants/{plant_id}/water", json={"by": by} if by else {})
 
+    async def vote_poll(self, poll_id: str, option: int, by: str | None = None) -> dict[str, Any]:
+        """Abstimmen (0.9): Antwort [option] für die Person [by] (ohne: wem der Schlüssel gehört)."""
+        payload: dict[str, Any] = {"option": option}
+        if by:
+            payload["by"] = by
+        return await self._request("POST", f"/v1/polls/{poll_id}/vote", json=payload)
+
     async def refill_med(self, med_id: str, amount: float | None = None) -> dict[str, Any]:
         """Medikament nachgefüllt (0.7): ohne Menge eine Packung."""
         return await self._request("POST", f"/v1/meds/{med_id}/refill", json={"amount": amount} if amount else {})
