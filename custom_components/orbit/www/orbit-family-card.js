@@ -35,7 +35,7 @@
  * `strategy: { type: custom:orbit }` (baut die Seite „Familie“ von selbst).
  */
 
-const VERSION = '0.8.1';
+const VERSION = '0.9.0';
 
 const DE = {
   today: 'Heute', tasks: 'Aufgaben', calendar: 'Kalender', shopping: 'Einkauf', recipes: 'Rezepte', timer: 'Timer',
@@ -91,6 +91,7 @@ const DE = {
   other_amount: 'Andere Menge', add: 'Dazu', as_needed: 'bei Bedarf', not_counted: 'wird nicht gezählt', for_person: 'für',
   med_hint: 'Eingenommen wird in der Orbit-App. Hier nur eintragen, was zusätzlich gekauft wurde.',
   cleaning_h: 'Putzplan', shifts_h: 'Dienstplan', plants_h: 'Blumen gießen', all_members: 'Alle', water_done: 'gegossen',
+  polls: 'Abstimmungen', poll_who: 'Wer stimmt ab?', poll_votes: 'Stimmen', poll_vote: 'Stimme', poll_ends: 'endet', poll_saved: 'Stimme gezählt', poll_tap: 'Antippen zum Abstimmen',
   who_watered: 'Wer hat gegossen?', who_cleaned: 'Wer hat es erledigt?', no_plants_due: 'Heute muss nichts gegossen werden.',
   tap_undo: 'Antippen: rückgängig', who_gets: 'Wer holt es?', nobody_gets: 'Wer gerade einkauft', gets: 'holt',
   med_history: 'Verlauf · 14 Tage', med_events: 'Nachgefüllt', moved_taken: 'genommen', moved_added: 'dazu', no_moves: 'In den letzten 14 Tagen wurde nichts genommen oder dazugekauft.', per_bottle: 'Jede Dose einzeln:',
@@ -148,6 +149,7 @@ const EN = {
   other_amount: 'Other amount', add: 'Add', as_needed: 'as needed', not_counted: 'not counted', for_person: 'for',
   med_hint: 'Doses are ticked off in the Orbit app. Here you only add what was bought on top.',
   cleaning_h: 'Cleaning', shifts_h: 'Shifts', plants_h: 'Water the plants', all_members: 'Everyone', water_done: 'watered',
+  polls: 'Polls', poll_who: 'Who is voting?', poll_votes: 'votes', poll_vote: 'vote', poll_ends: 'ends', poll_saved: 'Vote counted', poll_tap: 'Tap to vote',
   who_watered: 'Who watered it?', who_cleaned: 'Who did it?', no_plants_due: 'Nothing to water today.',
   tap_undo: 'Tap to undo', who_gets: 'Who gets it?', nobody_gets: 'Whoever goes shopping', gets: 'gets it',
   med_history: 'History · 14 days', med_events: 'Restocked', moved_taken: 'taken', moved_added: 'added', no_moves: 'Nothing was taken or bought in the last 14 days.', per_bottle: 'Each container:',
@@ -200,15 +202,17 @@ const listEmoji = (l) => {
 };
 const FONT_ZOOM = { normal: 1, large: 1.15, xlarge: 1.3 };
 
-const TODAY_PANELS = ['hints', 'daypart', 'people', 'events', 'tasks', 'cleaning', 'plants', 'shifts', 'done', 'shopping', 'meals', 'status', 'timers', 'points', 'waste'];
+const TODAY_PANELS = ['hints', 'daypart', 'people', 'events', 'tasks', 'cleaning', 'plants', 'shifts', 'done', 'shopping', 'meals', 'polls', 'status', 'timers', 'points', 'waste'];
 const PANEL_LABELS = {
   de: {
     hints: 'Hinweis-Leiste oben', daypart: 'Morgens/abends: Guten Morgen bzw. Für morgen', people: 'Wer macht was? (Personen antippen)', events: 'Termine', tasks: 'Heute zu tun', done: 'Heute erledigt', shopping: 'Einkaufsliste',
     meals: 'Heute gibt es (Essensplan)', status: 'Wer ist wo? und Pinnwand', timers: 'Timer', points: 'Punkte', waste: 'Müllabfuhr', cleaning: 'Putzplan', plants: 'Blumen gießen', shifts: 'Dienstplan',
+    polls: 'Abstimmungen (antippen zum Abstimmen)',
   },
   en: {
     hints: 'Hint bar at the top', daypart: 'Mornings/evenings: good morning or for tomorrow', people: 'Who does what? (tap a person)', events: 'Events', tasks: 'To do today', done: 'Done today', shopping: 'Shopping list',
     meals: 'Today’s meal (meal plan)', status: 'Who is where? and pinboard', timers: 'Timers', points: 'Points', waste: 'Bin collection', cleaning: 'Cleaning', plants: 'Water the plants', shifts: 'Shifts',
+    polls: 'Polls (tap to vote)',
   },
 };
 
@@ -668,6 +672,36 @@ class OrbitFamilyCard extends HTMLElement {
       ${wall ? `<h4>📌 ${esc(this.t('wall'))}</h4>${wall}` : ''}</section>`;
   }
 
+  /** Wer bei einer Abstimmung schon für Antwort [option] gestimmt hat. */
+  _pollVoters(pollId, option) {
+    const p = ((this._state && this._state.polls) || []).find((x) => x.id === pollId);
+    const o = p && p.options[Number(option)];
+    return o ? o.voters : [];
+  }
+
+  /** Eine offene Abstimmung (0.9): Antworten als Balken mit den Bildern der Abstimmenden — antippen stimmt ab. */
+  _pollCard(p) {
+    const most = Math.max(0, ...p.options.map((o) => o.voters.length));
+    const opts = p.options.map((o, i) => {
+      const n = o.voters.length;
+      const pct = p.total ? Math.round((n * 100) / p.total) : 0;
+      return `<button class="poll-opt ${n && n === most ? 'lead' : ''}" data-act="vote" data-poll="${esc(p.id)}" data-option="${i}" data-title="${esc(o.text)}" aria-label="${esc(`${o.text}: ${n} ${this.t(n === 1 ? 'poll_vote' : 'poll_votes')}`)}">
+        <span class="poll-bar" style="width:${pct}%"></span>
+        <span class="poll-text">${esc(o.text)}</span>
+        <span class="poll-voters">${o.voters.slice(0, 4).map((v) => this._avatar(v, 22)).join('')}${n > 4 ? `<b>+${n - 4}</b>` : ''}</span>
+        <span class="poll-pct">${p.total ? `${pct} %` : ''}</span></button>`;
+    }).join('');
+    const meta = [`${p.total} ${this.t(p.total === 1 ? 'poll_vote' : 'poll_votes')}`];
+    if (p.deadline) {
+      const day = dayKey(new Date(p.deadline));
+      // „endet morgen 16:00“ — mitten im Satz klein (die Überschrift „Morgen“ bleibt groß).
+      const rel = day === this._today || day === addDays(this._today, 1) ? this._relDay(day).toLowerCase() : this._relDay(day);
+      meta.push(`${this.t('poll_ends')} ${rel} ${this._fmtTime(p.deadline)}`);
+    }
+    if (!p.total) meta.push(this.t('poll_tap'));
+    return `<div class="poll ${p.pending ? 'pending' : ''}"><div class="poll-q">${esc(p.question)}</div>${opts}<div class="muted small">${esc(meta.join(' · '))}</div></div>`;
+  }
+
   _mealRow(m) {
     const img = m.recipeId && this._recipeDetails && this._recipeDetails[m.recipeId] && this._recipeDetails[m.recipeId].image;
     const attrs = m.recipeId ? `data-act="open-recipe" data-id="${esc(m.recipeId)}" data-servings="${m.servings || ''}"` : '';
@@ -777,6 +811,11 @@ class OrbitFamilyCard extends HTMLElement {
         if (!today.length) return '';
         return `<section class="panel"><h3>🍽️ ${esc(this.t('meals_today'))}</h3>${today.map((m) => this._mealRow(m)).join('')}</section>`;
       },
+      polls: () => {
+        const polls = s.polls || [];
+        if (!polls.length) return '';
+        return `<section class="panel"><h3>🗳️ ${esc(this.t('polls'))} <span class="count">${polls.length}</span></h3>${polls.slice(0, 3).map((p) => this._pollCard(p)).join('')}</section>`;
+      },
       status: () => this._statusPanel(),
       people: () => this._peopleStrip(),
       daypart: () => this._daypart(),
@@ -839,8 +878,13 @@ class OrbitFamilyCard extends HTMLElement {
   /** „Wer hat es gemacht?“ für Putzplan („Alle“) und Pflanzen — wer antippt, ist gemeint. */
   _sheetWhoFor(sh) {
     const options = sh.options && sh.options.length ? sh.options : this._members.map((m) => m.id);
-    return `<h2>${esc(this.t(sh.what === 'water' ? 'who_watered' : 'who_cleaned'))}</h2><p class="muted">${esc(sh.title || '')}</p>
-      <div class="who">${options.map((id) => `<button class="who-btn" data-act="who-pick" data-member="${esc(id)}">${this._avatar(id, 64)}<span>${esc(this._member(id) ? this._member(id).name.split(' ')[0] : '?')}</span></button>`).join('')}</div>
+    const heading = sh.what === 'vote' ? 'poll_who' : sh.what === 'water' ? 'who_watered' : 'who_cleaned';
+    return `<h2>${esc(this.t(heading))}</h2><p class="muted">${esc(sh.title || '')}</p>
+      <div class="who">${options.map((id) => {
+        // Abstimmung: Wer diese Antwort schon gewählt hat, ist markiert.
+        const chosen = sh.what === 'vote' && this._pollVoters(sh.id, sh.option).includes(id);
+        return `<button class="who-btn ${chosen ? 'chosen' : ''}" data-act="who-pick" data-member="${esc(id)}">${this._avatar(id, 64)}<span>${chosen ? '✓ ' : ''}${esc(this._member(id) ? this._member(id).name.split(' ')[0] : '?')}</span></button>`;
+      }).join('')}</div>
       <div class="sheet-actions"><button class="pill ghost" data-act="close">${esc(this.t('close'))}</button></div>`;
   }
 
@@ -2328,6 +2372,16 @@ class OrbitFamilyCard extends HTMLElement {
         await this._act('update_item', { list_id: d.list, item_id: d.id, assigned_to: d.member || null });
         this._render();
         break;
+      case 'vote': {
+        // Mehrere Personen: erst „Wer stimmt ab?“ — allein gleich die eigene Stimme.
+        if (this._members.length > 1) {
+          this._ui.sheet = { kind: 'who-for', what: 'vote', id: d.poll, option: d.option, title: d.title };
+          this._render();
+          break;
+        }
+        await this._act('vote_poll', { poll_id: d.poll, option: Number(d.option) }, `🗳️ ${d.title} · ${this.t('poll_saved')}`);
+        break;
+      }
       case 'cleaning': {
         if (d.done === '1') {
           await this._act('cleaning_done', { duty_id: d.id, day: d.day, done: false });
@@ -2354,6 +2408,10 @@ class OrbitFamilyCard extends HTMLElement {
         if (!sh || sh.kind !== 'who-for') break;
         this._ui.sheet = null;
         this._render();
+        if (sh.what === 'vote') {
+          await this._act('vote_poll', { poll_id: sh.id, option: Number(sh.option), by: d.member }, `🗳️ ${sh.title} · ${this.t('poll_saved')}`);
+          break;
+        }
         const res = sh.what === 'water'
           ? await this._act('water_plant', { plant_id: sh.id, by: d.member }, `🪴 ${sh.title} ${this.t('water_done')}`)
           : await this._act('cleaning_done', { duty_id: sh.id, day: sh.day, done: true, by: d.member }, `✓ ${sh.title}`);
@@ -2822,6 +2880,19 @@ p { margin: 0; }
 .qty { font-weight: 800; color: var(--o-green); background: var(--o-green-soft); border-radius: 999px; padding: 2px 10px; font-size: 0.85rem; white-space: nowrap; }
 .icon-btn { border: 0; background: transparent; color: var(--o-muted); font-size: 1.1rem; width: 40px; height: 40px; border-radius: 50%; }
 .ranking { display: grid; gap: 6px; }
+.who-btn.chosen { outline: 2px solid var(--o-green); outline-offset: -2px; }
+.poll { display: grid; gap: 6px; padding: 4px 0 10px; }
+.poll + .poll { border-top: 1px solid var(--o-line, rgba(127,127,127,.18)); padding-top: 10px; }
+.poll.pending { opacity: .7; }
+.poll-q { font-weight: 800; font-size: 1.05rem; line-height: 1.25; }
+.poll-opt { position: relative; overflow: hidden; display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; min-height: 44px; padding: 6px 12px; border: 1px solid var(--o-line, rgba(127,127,127,.25)); border-radius: 14px; background: var(--o-bg); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.poll-opt.lead { border-color: var(--o-green); }
+.poll-bar { position: absolute; inset: 0 auto 0 0; background: var(--o-green-soft); transition: width .4s ease; }
+.poll-text, .poll-voters, .poll-pct { position: relative; }
+.poll-text { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.poll-voters { display: flex; align-items: center; gap: 2px; }
+.poll-voters b { font-size: .8rem; color: var(--o-muted); margin-left: 2px; }
+.poll-pct { font-weight: 800; font-variant-numeric: tabular-nums; color: var(--o-green); min-width: 3ch; text-align: right; }
 .rank { display: grid; grid-template-columns: 22px auto 1fr auto; gap: 10px; align-items: center; padding: 6px 4px; }
 .pos { font-weight: 800; color: var(--o-muted); text-align: center; }
 .rank-name { font-weight: 700; }

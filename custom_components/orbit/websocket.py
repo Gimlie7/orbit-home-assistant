@@ -110,6 +110,7 @@ ACTIONS = vol.In(
         "refill_med",
         "cleaning_done",
         "water_plant",
+        "vote_poll",
         "refresh",
     ]
 )

@@ -69,6 +69,9 @@ Everything you create in the app appears on the tablet by itself.
 * **Done today** – what was finished, by whom and at what time, including watered plants and cleaning jobs.
 * **Shopping list** – the list with the most open items; add and tick off right here.
 * **Today’s meal** from the meal plan – tap it to open the recipe in the planned servings.
+* **Polls** – open family polls (“What shall we eat on Sunday?”) with bars, percentages and the pictures of everyone
+  who has voted. Tap an answer, pick who is voting – done. A new vote replaces the old one, just like in the app;
+  finished polls disappear by themselves.
 * **Who is where?** – everyone’s status from Orbit (🏠 home, 🚶 out, ⏰ back later; it expires after 12 hours like in
   the app) and the latest **pinboard** messages of the last 24 hours.
 * **Points** – the family ranking. **Bin collection** and running **timers** if there are any.

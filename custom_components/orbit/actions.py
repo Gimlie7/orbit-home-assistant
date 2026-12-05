@@ -14,7 +14,7 @@ from typing import Any
 from .api import OrbitClient
 
 # Was warten darf: Abhaken, Unterpunkte, Artikel eintragen/abhaken, Vorrat zählen (−1 bleibt −1, auch später).
-QUEUEABLE = {"complete_task", "toggle_subtask", "add_item", "update_item", "adjust_pantry", "cleaning_done", "water_plant"}
+QUEUEABLE = {"complete_task", "toggle_subtask", "add_item", "update_item", "adjust_pantry", "cleaning_done", "water_plant", "vote_poll"}
 # Nach einem Tag wird nichts mehr nachgeschickt (dann stimmt es meist nicht mehr).
 PENDING_MAX_AGE = 24 * 60 * 60
 PENDING_MAX = 100
@@ -70,6 +70,8 @@ async def run_action(client: OrbitClient, action: str, d: dict[str, Any]) -> dic
         return await client.cleaning_done(d["duty_id"], {k: d[k] for k in ("day", "done", "by") if d.get(k) is not None})
     if action == "water_plant":
         return await client.water_plant(d["plant_id"], d.get("by"))
+    if action == "vote_poll":
+        return await client.vote_poll(d["poll_id"], int(d["option"]), d.get("by"))
     if action == "refill_med":
         return await client.refill_med(d["med_id"], d.get("amount"))
     if action == "refresh":
@@ -119,5 +121,19 @@ def apply_offline(state: dict[str, Any] | None, action: str, d: dict[str, Any]) 
                 count = int(d["set"]) if d.get("set") is not None else max(0, count + int(d.get("delta") or 0))
                 unit = p.get("unit") or ""
                 p.update(count=count, quantity=f"{count} {unit}".strip(), empty=count == 0, pending=True)
+                return new
+    elif action == "vote_poll":
+        by = d.get("by") or (new.get("me") or {}).get("id")
+        for poll in new.get("polls") or []:
+            if poll.get("id") == d.get("poll_id"):
+                options = poll.get("options") or []
+                idx = int(d.get("option", -1))
+                if not 0 <= idx < len(options) or not by:
+                    return None
+                for opt in options:
+                    opt["voters"] = [v for v in opt.get("voters") or [] if v != by]
+                options[idx]["voters"].append(by)
+                poll["total"] = sum(len(o["voters"]) for o in options)
+                poll["pending"] = True
                 return new
     return None
