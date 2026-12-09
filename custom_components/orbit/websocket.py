@@ -14,7 +14,7 @@ from homeassistant.helpers.storage import Store
 
 from .actions import QUEUEABLE, run_action
 from .api import OrbitConnectionError, OrbitError
-from .const import CONF_PRESENCE_SYNC, DEFAULT_PRESENCE_SYNC, DOMAIN
+from .const import CONF_CREATE_DASHBOARD, CONF_PRESENCE_SYNC, DEFAULT_PRESENCE_SYNC, DOMAIN
 from .coordinator import OrbitCoordinator
 
 RECIPE_LIST_SECONDS = 10 * 60
@@ -217,6 +217,10 @@ async def ws_dashboard_state(hass: HomeAssistant, connection: websocket_api.Acti
         msg["id"],
         {
             "entries": len(list(hass.config_entries.async_loaded_entries(DOMAIN))),
+            # Nur wenn beim Einrichten ausdrücklich angehakt — sonst legt die Karte nichts an.
+            "wanted": any(
+                e.data.get(CONF_CREATE_DASHBOARD) for e in hass.config_entries.async_loaded_entries(DOMAIN)
+            ),
             "done": bool(data.get("dashboard_created")),
         },
     )

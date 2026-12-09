@@ -35,7 +35,7 @@
  * `strategy: { type: custom:orbit }` (baut die Seite „Familie“ von selbst).
  */
 
-const VERSION = '0.9.0';
+const VERSION = '0.9.1';
 
 const DE = {
   today: 'Heute', tasks: 'Aufgaben', calendar: 'Kalender', shopping: 'Einkauf', recipes: 'Rezepte', timer: 'Timer',
@@ -216,9 +216,19 @@ const PANEL_LABELS = {
   },
 };
 
+/**
+ * Eine Farbe aus Orbit — nur, wenn sie wirklich eine Farbe ist: `#rgb`…`#rrggbbaa`, `rgb(…)`/`rgba(…)` oder
+ * `hsl(…)`/`hsla(…)` mit Zahlen, als ganzer Wert geprüft. Alles andere (z. B. `red;"><img …>`) ergibt `null` — die
+ * Werte stammen von Familienmitgliedern und landen in `style="…"`.
+ */
 function accentColor(value) {
-  if (Array.isArray(value) && value.length === 3) return `rgb(${value.map((v) => Number(v) || 0).join(',')})`;
-  if (typeof value === 'string' && /^(#[0-9a-f]{3,8}|rgb\(|hsl\()/i.test(value.trim())) return value.trim();
+  if (Array.isArray(value) && value.length === 3) {
+    return `rgb(${value.map((v) => Math.max(0, Math.min(255, Math.round(Number(v) || 0)))).join(',')})`;
+  }
+  if (typeof value !== 'string') return null;
+  const v = value.trim();
+  if (/^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(v)) return v;
+  if (/^(?:rgba?|hsla?)\(\s*[0-9.]+%?(?:\s*[,\s/]\s*[0-9.]+%?){2,3}\s*\)$/i.test(v)) return v;
   return null;
 }
 
@@ -479,7 +489,9 @@ class OrbitFamilyCard extends HTMLElement {
 
   _color(id) {
     const m = this._member(id);
-    if (m && m.color) return m.color;
+    // Nur geprüfte Farben (siehe accentColor) — sonst die Palette.
+    const own = m && accentColor(m.color);
+    if (own) return own;
     const i = Math.max(0, this._members.findIndex((x) => x.id === id));
     return PALETTE[i % PALETTE.length];
   }
@@ -1321,7 +1333,7 @@ class OrbitFamilyCard extends HTMLElement {
     if (!list) return `<section class="panel"><p class="muted">${esc(this.t('no_items'))}</p></section>`;
     const open = list.items.filter((i) => !i.checked);
     const checked = list.items.filter((i) => i.checked);
-    return `<div class="chips wrap tabs-lists">${lists.map((l) => `<button class="pill sel ${l.id === list.id ? 'on' : ''}" ${l.color && this._areaColors ? `style="--o-green:${esc(l.color)}"` : ''} data-act="list" data-id="${esc(l.id)}">${esc(listEmoji(l))} ${esc(l.name)} <span class="count">${l.items.filter((i) => !i.checked).length}</span></button>`).join('')}</div>
+    return `<div class="chips wrap tabs-lists">${lists.map((l) => `<button class="pill sel ${l.id === list.id ? 'on' : ''}" ${this._areaColors && accentColor(l.color) ? `style="--o-green:${accentColor(l.color)}"` : ''} data-act="list" data-id="${esc(l.id)}">${esc(listEmoji(l))} ${esc(l.name)} <span class="count">${l.items.filter((i) => !i.checked).length}</span></button>`).join('')}</div>
       <div class="grid two">
         <section class="panel">${this._addItemForm(list)}
           ${open.map((i) => this._itemRow(list, i)).join('') || `<p class="muted big-empty">${esc(this.t('no_items'))}</p>`}</section>
@@ -3211,8 +3223,9 @@ class OrbitDashboardStrategy {
 }
 
 /**
- * Nach dem Einrichten der Integration legt die Seite (bei Admins, einmal) das Dashboard „Familie“ an — über die
- * normale Schnittstelle von Home Assistant. Löscht man es, kommt es nicht wieder (die Integration merkt sich das).
+ * Hat ein Admin beim Einrichten „Dashboard „Familie“ anlegen“ angehakt (Standard: aus), legt die Seite (bei Admins,
+ * einmal) das Dashboard „Familie“ an — über die normale Schnittstelle von Home Assistant. Ohne Häkchen wird nichts
+ * angelegt. Löscht man es, kommt es nicht wieder (die Integration merkt sich das).
  */
 async function ensureFamilyDashboard() {
   for (let i = 0; i < 60; i++) {
@@ -3222,7 +3235,8 @@ async function ensureFamilyDashboard() {
       if (!hass.user.is_admin) return;
       try {
         const state = await hass.callWS({ type: 'orbit/dashboard_state' });
-        if (!state.entries || state.done) return;
+        // Nur wenn beim Einrichten „Dashboard „Familie“ anlegen“ angehakt wurde (Standard: aus).
+        if (!state.entries || !state.wanted || state.done) return;
         const list = await hass.callWS({ type: 'lovelace/dashboards/list' });
         if (!list.some((d) => d.url_path === 'dashboard-familie')) {
           await hass.callWS({

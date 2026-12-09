@@ -10,7 +10,8 @@ settings – you create in the Orbit app; it shows up on the tablet within secon
 
 <img src="docs/images/today.webp" width="800" alt="Family dashboard: who does what, events, to do today and done today">
 
-* **“Family” dashboard** – creates itself after setup and looks like the Orbit app: today with a hint bar (bins,
+* **“Family” dashboard** – tick “Create the Family dashboard” during setup (off by default) or add it yourself in
+  two clicks (see below). It looks like the Orbit app: today with a hint bar (bins,
   birthdays, timers), who is where and the pinboard, tasks filtered by person and day with “Who did it?”, a calendar
   with month, week and day, shopping with amounts, the household and kitchen stock, recipes with a cooking mode, the
   meal plan, timers and your devices (heating, blinds, lights).
@@ -53,7 +54,7 @@ settings – you create in the Orbit app; it shows up on the tablet within secon
 
 1. **HACS** → ⋮ → Custom repositories → `https://github.com/Gimlie7/orbit-home-assistant`, type **Integration** →
    download “Orbit” → restart Home Assistant.
-2. **Orbit app** → Settings → Family → Advanced → **Home Assistant** → **Connect with a code**.
+2. **Orbit app** → Settings → Connections & devices → **Home Assistant** → **Connect with a code**.
 3. **Home Assistant** → Settings → Devices & services → Add integration → **Orbit** → “With a code from the app” →
    type in the code (e.g. `K7QF-2M9X`).
 4. Reload the page – **Family** appears on the left.
@@ -72,3 +73,18 @@ settings – you create in the Orbit app; it shows up on the tablet within secon
 Copy the folder `custom_components/orbit` to `/config/custom_components/orbit` and restart Home Assistant.
 
 The screenshots in this guide show an invented test family.
+
+## Adding the dashboard yourself
+
+The integration never changes your Home Assistant configuration without asking. If you did not tick “Create the
+Family dashboard” during setup, add it like this:
+
+1. **Settings → Dashboards → Add dashboard → New dashboard from scratch**, title e.g. “Family”.
+2. Open the new dashboard → ✏️ **Edit** → ⋮ **Raw configuration editor**, replace everything with
+
+   ```yaml
+   strategy:
+     type: custom:orbit
+   ```
+
+3. Save. The dashboard now builds itself from your Orbit family and stays up to date.

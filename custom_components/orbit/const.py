@@ -6,6 +6,8 @@ DOMAIN = "orbit"
 
 CONF_API_KEY = "api_key"
 CONF_URL = "url"
+# Beim Einrichten angehakt (Standard: aus): Die Familienkarte legt einmal das Dashboard „Familie“ an.
+CONF_CREATE_DASHBOARD = "create_dashboard"
 
 # Die Orbit-Schnittstelle (functions/src/home_api.js). Für Tests gegen Int die Adresse im Einrichten ändern.
 DEFAULT_URL = "https://europe-west1-orbit-52477.cloudfunctions.net/homeApi"

@@ -18,19 +18,27 @@
       },
       "pair": {
         "title": "Code from the Orbit app",
-        "description": "In the Orbit app: Settings → Family → Advanced → Home Assistant → “Connect with a code”. The code is valid for 10 minutes. {error}",
+        "description": "In the Orbit app: Settings → Connections & devices → Home Assistant → “Connect with a code”. The code is valid for 10 minutes. {error}",
         "data": {
           "code": "Code (e.g. ABCD-2345)",
           "name": "Name in the app (e.g. Kitchen tablet)",
-          "url": "Server address"
+          "url": "Server address",
+          "create_dashboard": "Create the “Family” dashboard (for everyone in Home Assistant)"
+        },
+        "data_description": {
+          "create_dashboard": "Off by default. When ticked, the Orbit card adds the dashboard once the next time an admin opens Home Assistant. You can also add it yourself at any time: Settings → Dashboards → Add dashboard, then set the view to the “custom:orbit” strategy (see README)."
         }
       },
       "key": {
         "title": "Access key",
-        "description": "Create the access key in the Orbit app: Settings → Family → Advanced → Home Assistant. The server address is shown there too.",
+        "description": "Create the access key in the Orbit app: Settings → Connections & devices → Home Assistant. The server address is shown there too.",
         "data": {
           "api_key": "Access key",
-          "url": "Server address"
+          "url": "Server address",
+          "create_dashboard": "Create the “Family” dashboard (for everyone in Home Assistant)"
+        },
+        "data_description": {
+          "create_dashboard": "Off by default. When ticked, the Orbit card adds the dashboard once the next time an admin opens Home Assistant. You can also add it yourself at any time: Settings → Dashboards → Add dashboard, then set the view to the “custom:orbit” strategy (see README)."
         }
       }
     },

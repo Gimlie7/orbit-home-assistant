@@ -6,7 +6,7 @@ Home Assistant does **not** have to be reachable from the internet – it fetche
 ## Step 1: Get a code from Orbit
 
 In the Orbit app or on [meinorbit.web.app](https://meinorbit.web.app):
-**Settings → Family → Advanced → Home Assistant → “Connect with a code”**.
+**Settings → Connections & devices → Home Assistant → “Connect with a code”**.
 
 The app shows a code like `K7QF-2M9X`. It is valid for **10 minutes** and works **once** – leave the window open,
 it says “Connected” as soon as Home Assistant has used it.
@@ -48,8 +48,11 @@ If Home Assistant says the code is wrong or expired, tap “New code” in the a
 
 ## Step 4: Done
 
-Reload the page. **“Family”** appears in the sidebar – the family dashboard has created itself (only once: if you
-delete it, it does not come back).
+If you ticked **“Create the Family dashboard”** in the setup window (off by default), reload the page: **“Family”**
+appears in the sidebar (created only once – if you delete it, it does not come back). Without the tick nothing is
+changed in Home Assistant; add the dashboard yourself in two steps: **Settings → Dashboards → Add dashboard → New
+dashboard from scratch**, then ✏️ Edit → ⋮ **Raw configuration editor** and replace everything with
+`strategy: {type: custom:orbit}`.
 
 <img src="images/family-sidebar.webp" width="800" alt="Family dashboard in the sidebar">
 

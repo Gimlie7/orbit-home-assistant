@@ -1,4 +1,4 @@
-"""Einrichten: Kopplungscode aus der Orbit-App (seit 0.5.0) oder Zugangsschlüssel (Einstellungen → Familie → Erweitert → Home Assistant)."""
+"""Einrichten: Kopplungscode aus der Orbit-App (seit 0.5.0) oder Zugangsschlüssel (Einstellungen → Verbindungen & Geräte → Home Assistant)."""
 
 from __future__ import annotations
 
@@ -16,6 +16,7 @@ from .api import OrbitAuthError, OrbitClient, OrbitConnectionError, OrbitError, 
 from .const import (
     CONF_API_KEY,
     CONF_AWAY,
+    CONF_CREATE_DASHBOARD,
     CONF_NIGHT,
     CONF_NIGHT_END,
     CONF_NIGHT_START,
@@ -36,6 +37,10 @@ from .const import (
 )
 
 
+# Zugangsschlüssel nur als Passwortfeld (verdeckt) abfragen.
+_PASSWORD = selector.TextSelector(selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD))
+
+
 class OrbitConfigFlow(ConfigFlow, domain=DOMAIN):
     VERSION = 1
 
@@ -53,12 +58,13 @@ class OrbitConfigFlow(ConfigFlow, domain=DOMAIN):
         except OrbitError:
             return None, "cannot_connect"
 
-    async def _finish(self, info: dict[str, Any], url: str, key: str) -> ConfigFlowResult:
+    async def _finish(self, info: dict[str, Any], url: str, key: str, dashboard: bool = False) -> ConfigFlowResult:
         await self.async_set_unique_id(f"{info['family']['id']}_{info['me']['id']}")
         self._abort_if_unique_id_configured(updates={CONF_API_KEY: key, CONF_URL: url})
         return self.async_create_entry(
             title=f"{info['family']['name']} ({info['me']['name']})",
-            data={CONF_API_KEY: key, CONF_URL: url},
+            # Das Dashboard „Familie“ legt die Karte nur an, wenn hier ausdrücklich angehakt (Standard: aus).
+            data={CONF_API_KEY: key, CONF_URL: url, CONF_CREATE_DASHBOARD: dashboard},
         )
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
@@ -66,7 +72,7 @@ class OrbitConfigFlow(ConfigFlow, domain=DOMAIN):
         return self.async_show_menu(step_id="user", menu_options=["pair", "key"])
 
     async def async_step_pair(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Kopplungscode: in der App unter Einstellungen → Familie → Erweitert → Home Assistant → „Mit Code verbinden“."""
+        """Kopplungscode: in der App unter Einstellungen → Verbindungen & Geräte → Home Assistant → „Mit Code verbinden“."""
         errors: dict[str, str] = {}
         placeholders = {"error": ""}
         if user_input is not None:
@@ -84,10 +90,15 @@ class OrbitConfigFlow(ConfigFlow, domain=DOMAIN):
                 errors["base"] = "pair_failed"
                 placeholders["error"] = str(err)
             else:
-                return await self._finish(paired, paired.get("url") or url, paired["key"])
+                return await self._finish(
+                    paired, paired.get("url") or url, paired["key"], bool(user_input.get(CONF_CREATE_DASHBOARD))
+                )
         fields: dict[Any, Any] = {
             vol.Required("code", default=(user_input or {}).get("code", "")): str,
             vol.Optional("name", default=(user_input or {}).get("name", "Home Assistant")): str,
+            vol.Optional(
+                CONF_CREATE_DASHBOARD, default=(user_input or {}).get(CONF_CREATE_DASHBOARD, False)
+            ): selector.BooleanSelector(),
         }
         if self.show_advanced_options:
             fields[vol.Optional(CONF_URL, default=(user_input or {}).get(CONF_URL, DEFAULT_URL))] = str
@@ -104,11 +115,15 @@ class OrbitConfigFlow(ConfigFlow, domain=DOMAIN):
             if error:
                 errors["base"] = error
             else:
-                return await self._finish(info, url, key)
+                return await self._finish(info, url, key, bool(user_input.get(CONF_CREATE_DASHBOARD)))
         schema = vol.Schema(
             {
-                vol.Required(CONF_API_KEY): str,
+                # Als Passwortfeld: Der Schlüssel steht nie im Klartext auf dem Bildschirm.
+                vol.Required(CONF_API_KEY): _PASSWORD,
                 vol.Required(CONF_URL, default=(user_input or {}).get(CONF_URL, DEFAULT_URL)): str,
+                vol.Optional(
+                    CONF_CREATE_DASHBOARD, default=(user_input or {}).get(CONF_CREATE_DASHBOARD, False)
+                ): selector.BooleanSelector(),
             }
         )
         return self.async_show_form(step_id="key", data_schema=schema, errors=errors)
@@ -130,7 +145,7 @@ class OrbitConfigFlow(ConfigFlow, domain=DOMAIN):
                 return self.async_update_reload_and_abort(entry, data_updates={CONF_API_KEY: key})
         return self.async_show_form(
             step_id="reauth_confirm",
-            data_schema=vol.Schema({vol.Required(CONF_API_KEY): str}),
+            data_schema=vol.Schema({vol.Required(CONF_API_KEY): _PASSWORD}),
             errors=errors,
         )
 

@@ -18,19 +18,27 @@
       },
       "pair": {
         "title": "Code aus der Orbit-App",
-        "description": "In der Orbit-App: Einstellungen → Familie → Erweitert → Home Assistant → „Mit Code verbinden“. Der Code gilt 10 Minuten. {error}",
+        "description": "In der Orbit-App: Einstellungen → Verbindungen & Geräte → Home Assistant → „Mit Code verbinden“. Der Code gilt 10 Minuten. {error}",
         "data": {
           "code": "Code (z. B. ABCD-2345)",
           "name": "Name in der App (z. B. Küchen-Tablet)",
-          "url": "Server-Adresse"
+          "url": "Server-Adresse",
+          "create_dashboard": "Dashboard „Familie“ anlegen (für alle in Home Assistant)"
+        },
+        "data_description": {
+          "create_dashboard": "Standardmäßig aus. Angehakt legt die Orbit-Karte das Dashboard einmal an, sobald ein Admin Home Assistant das nächste Mal öffnet. Du kannst es auch jederzeit selbst anlegen: Einstellungen → Dashboards → Dashboard hinzufügen, dann die Strategie „custom:orbit“ eintragen (siehe LIESMICH)."
         }
       },
       "key": {
         "title": "Zugangsschlüssel",
-        "description": "Den Zugangsschlüssel legst du in der Orbit-App an: Einstellungen → Familie → Erweitert → Home Assistant. Die Server-Adresse steht dort auch.",
+        "description": "Den Zugangsschlüssel legst du in der Orbit-App an: Einstellungen → Verbindungen & Geräte → Home Assistant. Die Server-Adresse steht dort auch.",
         "data": {
           "api_key": "Zugangsschlüssel",
-          "url": "Server-Adresse"
+          "url": "Server-Adresse",
+          "create_dashboard": "Dashboard „Familie“ anlegen (für alle in Home Assistant)"
+        },
+        "data_description": {
+          "create_dashboard": "Standardmäßig aus. Angehakt legt die Orbit-Karte das Dashboard einmal an, sobald ein Admin Home Assistant das nächste Mal öffnet. Du kannst es auch jederzeit selbst anlegen: Einstellungen → Dashboards → Dashboard hinzufügen, dann die Strategie „custom:orbit“ eintragen (siehe LIESMICH)."
         }
       }
     },
