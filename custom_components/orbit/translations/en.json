@@ -98,6 +98,12 @@
       },
       "stock_low": {
         "name": "Stock running low"
+      },
+      "meter": {
+        "name": "Meter {meter}"
+      },
+      "goal": {
+        "name": "Savings goal {goal}"
       }
     }
   },
@@ -323,6 +329,28 @@
         "list": {
           "name": "List",
           "description": "Which shopping list (name). Empty: the first shopping list."
+        }
+      }
+    },
+    "add_meter_reading": {
+      "name": "Add meter reading",
+      "description": "Writes a meter reading to Orbit (electricity, water, gas, heat) — e.g. once a month from your energy sensor. A second reading on the same day replaces the first; a value below the last reading is refused.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Group",
+          "description": "Only needed with several Orbit groups."
+        },
+        "meter": {
+          "name": "Meter",
+          "description": "Name of the meter in Orbit (Haus & Geräte → Zähler)."
+        },
+        "value": {
+          "name": "Reading",
+          "description": "The current meter reading in the meter's unit."
+        },
+        "at": {
+          "name": "Time",
+          "description": "When it was read. Empty: now."
         }
       }
     }

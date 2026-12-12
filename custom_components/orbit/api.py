@@ -179,6 +179,13 @@ class OrbitClient:
             payload["by"] = by
         return await self._request("POST", f"/v1/polls/{poll_id}/vote", json=payload)
 
+    async def add_meter_reading(self, meter_id: str, value: float, at: str | None = None) -> dict[str, Any]:
+        """Zählerstand eintragen (seit 0.10) — am selben Tag ersetzt er den vorigen."""
+        payload: dict[str, Any] = {"value": value}
+        if at:
+            payload["at"] = at
+        return await self._request("POST", f"/v1/meters/{meter_id}/reading", json=payload)
+
     async def refill_med(self, med_id: str, amount: float | None = None) -> dict[str, Any]:
         """Medikament nachgefüllt (0.7): ohne Menge eine Packung."""
         return await self._request("POST", f"/v1/meds/{med_id}/refill", json={"amount": amount} if amount else {})

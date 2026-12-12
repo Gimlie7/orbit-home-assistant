@@ -42,6 +42,7 @@ from .const import (
     SERVICE_BRIEFING,
     SERVICE_SET_STATUS,
     SERVICE_ADJUST_STOCK,
+    SERVICE_ADD_METER_READING,
     SERVICE_STOCK_TO_LIST,
     CONF_VOICE,
     DEFAULT_VOICE,
@@ -116,6 +117,14 @@ ADJUST_STOCK_SCHEMA = vol.Schema(
         vol.Optional("threshold"): vol.All(vol.Coerce(int), vol.Range(min=0, max=999999)),
         vol.Optional("to_list", default="ask"): vol.In(["ask", "auto", "never"]),
         vol.Optional("list"): cv.string,
+    }
+)
+ADD_METER_READING_SCHEMA = vol.Schema(
+    {
+        vol.Optional(ATTR_ENTRY): cv.string,
+        vol.Required("meter"): cv.string,
+        vol.Required("value"): vol.All(vol.Coerce(float), vol.Range(min=0, max=1e9)),
+        vol.Optional("at"): cv.datetime,
     }
 )
 STOCK_TO_LIST_SCHEMA = vol.Schema(
@@ -374,6 +383,31 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         await coordinator.refresh_now()
         return {"item": item.get("name"), "added": bool(result.get("added")), "list": result.get("listName")}
 
+    async def add_meter_reading(call: ServiceCall) -> dict[str, Any]:
+        """Zählerstand nach Orbit (seit 0.10) — z. B. einmal im Monat aus dem Strom-Sensor. Am selben Tag ersetzt
+        der neue Wert den vorigen; kleiner als die letzte Ablesung lehnt Orbit ab."""
+        coordinator = coordinator_for(call)
+        found = coordinator.meter(call.data["meter"])
+        if not found:
+            raise ServiceValidationError(f"Unbekannter Zähler: {call.data['meter']}")
+        at = call.data.get("at")
+        when = dt_util.as_utc(at if at.tzinfo else at.replace(tzinfo=dt_util.get_default_time_zone())).isoformat() if at else None
+        try:
+            result = await coordinator.client.add_meter_reading(found["id"], call.data["value"], when)
+        except OrbitError as err:
+            raise HomeAssistantError(str(err)) from err
+        await coordinator.refresh_now()
+        return {
+            "meter": result.get("name") or found.get("name"),
+            "value": result.get("value"),
+            "unit": result.get("unit"),
+            "per_year": result.get("yearly"),
+        }
+
+    hass.services.async_register(
+        DOMAIN, SERVICE_ADD_METER_READING, add_meter_reading, schema=ADD_METER_READING_SCHEMA,
+        supports_response=SupportsResponse.OPTIONAL,
+    )
     hass.services.async_register(
         DOMAIN, SERVICE_ADJUST_STOCK, adjust_stock, schema=ADJUST_STOCK_SCHEMA, supports_response=SupportsResponse.OPTIONAL
     )

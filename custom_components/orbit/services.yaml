@@ -224,3 +224,27 @@ stock_to_list:
       example: Wocheneinkauf
       selector:
         text:
+
+add_meter_reading:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: orbit
+    meter:
+      required: true
+      example: Strom
+      selector:
+        text:
+    value:
+      required: true
+      example: 12345.6
+      selector:
+        number:
+          min: 0
+          max: 1000000000
+          step: any
+          mode: box
+    at:
+      selector:
+        datetime:

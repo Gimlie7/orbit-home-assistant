@@ -72,6 +72,8 @@ async def run_action(client: OrbitClient, action: str, d: dict[str, Any]) -> dic
         return await client.water_plant(d["plant_id"], d.get("by"))
     if action == "vote_poll":
         return await client.vote_poll(d["poll_id"], int(d["option"]), d.get("by"))
+    if action == "add_meter_reading":
+        return await client.add_meter_reading(d["meter_id"], float(d["value"]), d.get("at"))
     if action == "refill_med":
         return await client.refill_med(d["med_id"], d.get("amount"))
     if action == "refresh":

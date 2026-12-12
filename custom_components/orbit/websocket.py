@@ -108,6 +108,7 @@ ACTIONS = vol.In(
         "adjust_pantry",
         "pantry_to_list",
         "refill_med",
+        "add_meter_reading",
         "cleaning_done",
         "water_plant",
         "vote_poll",

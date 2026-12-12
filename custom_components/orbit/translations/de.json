@@ -98,6 +98,12 @@
       },
       "stock_low": {
         "name": "Vorrat knapp"
+      },
+      "meter": {
+        "name": "Zähler {meter}"
+      },
+      "goal": {
+        "name": "Sparziel {goal}"
       }
     }
   },
@@ -323,6 +329,28 @@
         "list": {
           "name": "Liste",
           "description": "Welche Einkaufsliste (Name). Leer: die erste Einkaufsliste."
+        }
+      }
+    },
+    "add_meter_reading": {
+      "name": "Zählerstand eintragen",
+      "description": "Trägt einen Zählerstand in Orbit ein (Strom, Wasser, Gas, Wärme) — z. B. einmal im Monat aus dem Energie-Sensor. Ein zweiter Wert am selben Tag ersetzt den ersten; kleiner als die letzte Ablesung lehnt Orbit ab.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Gruppe",
+          "description": "Nur nötig bei mehreren Orbit-Gruppen."
+        },
+        "meter": {
+          "name": "Zähler",
+          "description": "Name des Zählers in Orbit (Haus & Geräte → Zähler)."
+        },
+        "value": {
+          "name": "Stand",
+          "description": "Der aktuelle Zählerstand in der Einheit des Zählers."
+        },
+        "at": {
+          "name": "Zeitpunkt",
+          "description": "Wann abgelesen wurde. Leer: jetzt."
         }
       }
     }

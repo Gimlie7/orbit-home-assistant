@@ -414,6 +414,23 @@ class OrbitCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     return mid
         return None
 
+    def meter(self, name_or_id: str) -> dict[str, Any] | None:
+        """Zähler über Kennung oder Namen (seit 0.10): gleich, sonst Anfang, sonst enthalten (ohne Groß/Klein)."""
+        wanted = " ".join((name_or_id or "").lower().split())
+        meters = (self.data or {}).get("meters") or []
+        if not wanted:
+            return None
+        for test in (
+            lambda n, m: m.get("id") == name_or_id,
+            lambda n, m: n == wanted,
+            lambda n, m: n.startswith(wanted),
+            lambda n, m: wanted in n,
+        ):
+            for m in meters:
+                if test(" ".join((m.get("name") or "").lower().split()), m):
+                    return m
+        return None
+
     def pantry_item(self, name_or_id: str) -> dict[str, Any] | None:
         """Vorratsartikel über Kennung oder Namen: gleich, sonst Anfang, sonst enthalten (ohne Groß/Klein)."""
         wanted = " ".join((name_or_id or "").lower().split())

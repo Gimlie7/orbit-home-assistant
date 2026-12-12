@@ -9,6 +9,7 @@ from datetime import date, datetime, timedelta
 from typing import Any
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
+from homeassistant.const import PERCENTAGE
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
@@ -208,6 +209,16 @@ async def async_setup_entry(
             if key not in known:
                 known.add(key)
                 new.append(OrbitListSensor(coordinator, lst["id"]))
+        for meter in data.get("meters") or []:
+            key = f"meter:{meter['id']}"
+            if key not in known:
+                known.add(key)
+                new.append(OrbitMeterSensor(coordinator, meter["id"]))
+        for goal in data.get("goals") or []:
+            key = f"goal:{goal['id']}"
+            if key not in known:
+                known.add(key)
+                new.append(OrbitGoalSensor(coordinator, goal["id"]))
         if new:
             async_add_entities(new)
 
@@ -300,4 +311,110 @@ class OrbitListSensor(OrbitEntity, SensorEntity):
                 for i in lst["items"]
                 if not i["checked"]
             ][:MAX_ATTR_ITEMS]
+        }
+
+
+# Zähler (seit 0.10): Strom/Wärme in kWh und Wasser/Gas in m³ gehen so direkt ins Energie-Dashboard.
+_METER_CLASSES: dict[tuple[str, str], SensorDeviceClass] = {
+    ("strom", "kWh"): SensorDeviceClass.ENERGY,
+    ("strom", "Wh"): SensorDeviceClass.ENERGY,
+    ("waerme", "kWh"): SensorDeviceClass.ENERGY,
+    ("waerme", "MWh"): SensorDeviceClass.ENERGY,
+    ("wasser", "m³"): SensorDeviceClass.WATER,
+    ("wasser", "L"): SensorDeviceClass.WATER,
+    ("gas", "m³"): SensorDeviceClass.GAS,
+    ("gas", "kWh"): SensorDeviceClass.GAS,
+}
+
+
+class OrbitMeterSensor(OrbitEntity, SensorEntity):
+    """Zählerstand aus Orbit (letzte Ablesung) — mit Verbrauch je Tag und Hochrechnung aufs Jahr."""
+
+    _attr_translation_key = "meter"
+    _attr_state_class = SensorStateClass.TOTAL_INCREASING
+
+    def __init__(self, coordinator: OrbitCoordinator, meter_id: str) -> None:
+        super().__init__(coordinator, f"meter_{meter_id}")
+        self._meter_id = meter_id
+        m = self._meter() or {}
+        self._attr_native_unit_of_measurement = m.get("unit") or None
+        self._attr_device_class = _METER_CLASSES.get((m.get("kind") or "", m.get("unit") or ""))
+        self._attr_icon = {
+            "strom": "mdi:lightning-bolt", "wasser": "mdi:water", "gas": "mdi:fire", "waerme": "mdi:radiator",
+        }.get(m.get("kind") or "", "mdi:counter")
+
+    def _meter(self) -> dict[str, Any] | None:
+        return next((m for m in (self.coordinator.data or {}).get("meters") or [] if m["id"] == self._meter_id), None)
+
+    @property
+    def translation_placeholders(self) -> dict[str, str]:
+        m = self._meter()
+        return {"meter": m["name"] if m else "?"}
+
+    @property
+    def available(self) -> bool:
+        return super().available and self._meter() is not None
+
+    @property
+    def native_value(self) -> float | None:
+        m = self._meter()
+        return m.get("value") if m else None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        m = self._meter()
+        if not m:
+            return None
+        cost = m.get("yearlyCostCents")
+        return {
+            "last_reading": m.get("at"),
+            "readings": m.get("readings"),
+            "per_day": m.get("perDay"),
+            "per_year": m.get("yearly"),
+            "cost_per_year_eur": round(cost / 100, 2) if cost is not None else None,
+        }
+
+
+class OrbitGoalSensor(OrbitEntity, SensorEntity):
+    """Sparziel aus den Finanzen (seit 0.10): wie weit, in Prozent."""
+
+    _attr_translation_key = "goal"
+    _attr_icon = "mdi:piggy-bank-outline"
+    _attr_native_unit_of_measurement = PERCENTAGE
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    def __init__(self, coordinator: OrbitCoordinator, goal_id: str) -> None:
+        super().__init__(coordinator, f"goal_{goal_id}")
+        self._goal_id = goal_id
+
+    def _goal(self) -> dict[str, Any] | None:
+        return next((g for g in (self.coordinator.data or {}).get("goals") or [] if g["id"] == self._goal_id), None)
+
+    @property
+    def translation_placeholders(self) -> dict[str, str]:
+        g = self._goal()
+        return {"goal": g["name"] if g else "?"}
+
+    @property
+    def available(self) -> bool:
+        return super().available and self._goal() is not None
+
+    @property
+    def native_value(self) -> int | None:
+        g = self._goal()
+        return g.get("percent") if g else None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        g = self._goal()
+        if not g:
+            return None
+        step = g.get("nextStep")
+        return {
+            "saved_eur": round((g.get("savedCents") or 0) / 100, 2),
+            "target_eur": round((g.get("targetCents") or 0) / 100, 2),
+            "due": g.get("due"),
+            "days_left": g.get("daysLeft"),
+            "next_step": step.get("name") if step else None,
+            "next_step_eur": round(step["cents"] / 100, 2) if step else None,
         }

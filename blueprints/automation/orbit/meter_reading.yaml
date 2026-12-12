@@ -1,0 +1,76 @@
+blueprint:
+  name: Orbit – Meter reading to Orbit (electricity, water, gas)
+  description: >-
+    Copies the reading of a meter sensor in Home Assistant (e.g. the total energy of your smart meter, a water
+    meter or a gas counter) into the matching meter in Orbit (Haus & Geräte → Zähler) – once a month or once a week.
+    Orbit then shows the usage per month, the projection for the year and the costs, without anyone reading the meter.
+    A second value on the same day replaces the first; a value below the last reading is refused (e.g. after a
+    meter exchange – do that in the app).
+  domain: automation
+  source_url: https://github.com/Gimlie7/orbit-home-assistant/blob/main/blueprints/automation/orbit/meter_reading.yaml
+  input:
+    sensor:
+      name: Meter sensor
+      description: >-
+        A sensor with the total meter reading (not the current power), e.g. sensor.smart_meter_energy_total.
+        Its unit should match the meter in Orbit (kWh or m³).
+      selector:
+        entity:
+          filter:
+            - domain: sensor
+    meter:
+      name: Meter in Orbit
+      description: Name of the meter in Orbit – a part is enough, e.g. “Strom”.
+      selector:
+        text:
+    interval:
+      name: How often
+      default: monthly
+      selector:
+        select:
+          options:
+            - { label: Monthly (on the 1st), value: monthly }
+            - { label: Weekly (on Mondays), value: weekly }
+            - { label: Daily, value: daily }
+    time:
+      name: At
+      default: "00:05:00"
+      selector:
+        time:
+    factor:
+      name: Factor
+      description: >-
+        Multiplies the value before it is sent – e.g. 0.001 when the sensor counts Wh but the meter in Orbit counts kWh.
+      default: 1
+      selector:
+        number:
+          min: 0.000001
+          max: 1000000
+          step: any
+          mode: box
+
+mode: queued
+
+variables:
+  interval: !input interval
+  sensor: !input sensor
+  factor: !input factor
+
+triggers:
+  - trigger: time
+    at: !input time
+
+conditions:
+  - condition: template
+    value_template: >-
+      {{ interval == 'daily'
+         or (interval == 'weekly' and now().weekday() == 0)
+         or (interval == 'monthly' and now().day == 1) }}
+  - condition: template
+    value_template: "{{ states(sensor) | is_number }}"
+
+actions:
+  - action: orbit.add_meter_reading
+    data:
+      meter: !input meter
+      value: "{{ (states(sensor) | float * (factor | float(1))) | round(3) }}"

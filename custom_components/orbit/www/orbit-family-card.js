@@ -29,13 +29,15 @@
  *   title: …               # statt des Familiennamens
  *   accent: '#236b4e'      # Farbe (Standard: Orbit-Grün)
  *   show_meds: true        # Medikamente im Reiter „Vorrat“ (nur die in der App für alle freigegebenen)
+ *   show_meters: true      # Zählerstände im Reiter „Zuhause“ (seit 0.10)
+ *   show_goals: true       # Sparziele im Reiter „Zuhause“ (seit 0.10, nur die man sehen darf)
  *
  * Alles lässt sich auch im grafischen Editor einstellen. Einzelkarten: orbit-today-card, orbit-tasks-card,
  * orbit-calendar-card, orbit-shopping-card, orbit-pantry-card, orbit-recipes-card, orbit-timer-card. Dashboard-Vorlage:
  * `strategy: { type: custom:orbit }` (baut die Seite „Familie“ von selbst).
  */
 
-const VERSION = '0.9.1';
+const VERSION = '0.10.0';
 
 const DE = {
   today: 'Heute', tasks: 'Aufgaben', calendar: 'Kalender', shopping: 'Einkauf', recipes: 'Rezepte', timer: 'Timer',
@@ -95,6 +97,9 @@ const DE = {
   who_watered: 'Wer hat gegossen?', who_cleaned: 'Wer hat es erledigt?', no_plants_due: 'Heute muss nichts gegossen werden.',
   tap_undo: 'Antippen: rückgängig', who_gets: 'Wer holt es?', nobody_gets: 'Wer gerade einkauft', gets: 'holt',
   med_history: 'Verlauf · 14 Tage', med_events: 'Nachgefüllt', moved_taken: 'genommen', moved_added: 'dazu', no_moves: 'In den letzten 14 Tagen wurde nichts genommen oder dazugekauft.', per_bottle: 'Jede Dose einzeln:',
+  meters: 'Zählerstände', goals: 'Sparziele', read_meter: 'Ablesen', new_reading: 'Neuer Stand', per_year: 'im Jahr',
+  read_on: 'abgelesen', not_read: 'Noch nicht abgelesen', of: 'von', days_left_n: 'noch {n} Tage', due_today: 'heute fällig',
+  next_step: 'Nächster Schritt', reading_saved: 'Zählerstand eingetragen', last_reading: 'Letzte Ablesung', per_day: 'am Tag',
   open_list: 'Liste öffnen', refilled: 'eingetragen', pack_unknown: 'Packungsgröße in der App eintragen — oder Menge eingeben:',
 };
 const EN = {
@@ -153,6 +158,9 @@ const EN = {
   who_watered: 'Who watered it?', who_cleaned: 'Who did it?', no_plants_due: 'Nothing to water today.',
   tap_undo: 'Tap to undo', who_gets: 'Who gets it?', nobody_gets: 'Whoever goes shopping', gets: 'gets it',
   med_history: 'History · 14 days', med_events: 'Restocked', moved_taken: 'taken', moved_added: 'added', no_moves: 'Nothing was taken or bought in the last 14 days.', per_bottle: 'Each container:',
+  meters: 'Meter readings', goals: 'Savings goals', read_meter: 'Read meter', new_reading: 'New reading', per_year: 'per year',
+  read_on: 'read', not_read: 'Not read yet', of: 'of', days_left_n: '{n} days left', due_today: 'due today',
+  next_step: 'Next step', reading_saved: 'Meter reading saved', last_reading: 'Last reading', per_day: 'per day',
   open_list: 'Open list', refilled: 'added', pack_unknown: 'Set the pack size in the app — or enter an amount:',
 };
 
@@ -1732,8 +1740,77 @@ class OrbitFamilyCard extends HTMLElement {
 
   _viewHome() {
     const has = (this._config.home && this._config.home.length) || (this._config.home_cards && this._config.home_cards.length);
-    if (!has) return `<section class="panel"><p class="muted">${esc(this.t('home_hint'))}</p></section>`;
-    return '<div class="home-grid" id="home-grid"></div>';
+    const meters = this._meters;
+    const goals = this._goals;
+    const parts = [];
+    if (meters.length) {
+      parts.push(`<div class="stock-h"><h3>📟 ${esc(this.t('meters'))}</h3></div>
+        <div class="stock-grid">${meters.map((m) => this._meterTile(m)).join('')}</div>`);
+    }
+    if (goals.length) {
+      parts.push(`<div class="stock-h"><h3>🐷 ${esc(this.t('goals'))}</h3></div>
+        <div class="stock-grid">${goals.map((g) => this._goalTile(g)).join('')}</div>`);
+    }
+    if (has) parts.push(`${parts.length ? '<div class="stock-h"></div>' : ''}<div class="home-grid" id="home-grid"></div>`);
+    else if (!parts.length) parts.push(`<section class="panel"><p class="muted">${esc(this.t('home_hint'))}</p></section>`);
+    return parts.join('');
+  }
+
+  /** Zähler und Sparziele aus Orbit (seit 0.10) — abschaltbar mit show_meters / show_goals. */
+  get _meters() {
+    return this._config.show_meters === false ? [] : (this._state && this._state.meters) || [];
+  }
+
+  get _goals() {
+    return this._config.show_goals === false ? [] : (this._state && this._state.goals) || [];
+  }
+
+  _num(v, digits = 1) {
+    return Number(v).toLocaleString(this._locale(), { maximumFractionDigits: digits });
+  }
+
+  _euro(cents) {
+    return (cents / 100).toLocaleString(this._locale(), { style: 'currency', currency: 'EUR', maximumFractionDigits: cents % 100 ? 2 : 0 });
+  }
+
+  _meterTile(m) {
+    const read = m.at ? new Date(m.at).toLocaleDateString(this._locale(), { day: 'numeric', month: 'short' }) : null;
+    const year = m.yearly != null
+      ? `≈ ${this._num(m.yearly, 0)} ${esc(m.unit)} ${esc(this.t('per_year'))}${m.yearlyCostCents != null ? ` · ≈ ${esc(this._euro(Math.round(m.yearlyCostCents / 100) * 100))}` : ''}`
+      : '';
+    return `<div class="stock clickable meter" data-act="meter-open" data-id="${esc(m.id)}" role="button" tabindex="0">
+      <div class="stock-name">${esc(m.emoji || '📟')} ${esc(m.name)}<span class="stock-more" aria-hidden="true">›</span></div>
+      <div class="stock-qty">${m.value != null ? `${esc(this._num(m.value))} <span class="muted small">${esc(m.unit)}</span>` : `<span class="muted small">${esc(this.t('not_read'))}</span>`}</div>
+      ${read ? `<div class="muted small">${esc(this.t('read_on'))} ${esc(read)}</div>` : ''}
+      ${year ? `<div class="small">${year}</div>` : ''}
+      <div class="chips"><button class="pill mini" data-act="meter-open" data-id="${esc(m.id)}">✏️ ${esc(this.t('read_meter'))}</button></div></div>`;
+  }
+
+  _goalTile(g) {
+    const due = g.daysLeft == null ? '' : g.daysLeft <= 0 ? this.t('due_today') : this.t('days_left_n').replace('{n}', g.daysLeft);
+    return `<div class="stock goal">
+      <div class="stock-name">${esc(g.name)}<span class="muted small">${g.percent} %</span></div>
+      <div class="goal-bar"><span style="width:${Math.max(2, Math.min(100, g.percent))}%"></span></div>
+      <div class="small"><b>${esc(this._euro(g.savedCents))}</b> <span class="muted">${esc(this.t('of'))} ${esc(this._euro(g.targetCents))}</span></div>
+      ${g.nextStep ? `<div class="muted small">${esc(this.t('next_step'))}: ${esc(g.nextStep.name)} · ${esc(this._euro(g.nextStep.cents))}</div>` : ''}
+      ${due ? `<div class="chips"><span class="chip ${g.daysLeft != null && g.daysLeft <= 14 ? 'now' : ''}">📅 ${esc(due)}</span></div>` : ''}</div>`;
+  }
+
+  _sheetMeter(id) {
+    const m = this._meters.find((x) => x.id === id);
+    if (!m) return '';
+    const read = m.at ? new Date(m.at).toLocaleDateString(this._locale(), { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }) : null;
+    const facts = [
+      m.perDay != null ? `≈ ${this._num(m.perDay)} ${esc(m.unit)} ${esc(this.t('per_day'))}` : '',
+      m.yearly != null ? `≈ ${this._num(m.yearly, 0)} ${esc(m.unit)} ${esc(this.t('per_year'))}` : '',
+      m.yearlyCostCents != null ? `≈ ${esc(this._euro(Math.round(m.yearlyCostCents / 100) * 100))} ${esc(this.t('per_year'))}` : '',
+    ].filter(Boolean);
+    return `<h2>${esc(m.emoji || '📟')} ${esc(m.name)}</h2>
+      <p class="stock-qty">${m.value != null ? `${esc(this._num(m.value))} ${esc(m.unit)}` : esc(this.t('not_read'))}</p>
+      ${read ? `<p class="muted">${esc(this.t('last_reading'))}: ${esc(read)}</p>` : ''}
+      ${facts.length ? `<p class="small">${facts.join(' · ')}</p>` : ''}
+      <form class="add pack-form" data-form="meter" data-id="${esc(m.id)}"><input id="in-meter-${esc(m.id)}" type="number" min="${m.value != null ? m.value : 0}" step="any" inputmode="decimal" placeholder="${esc(this.t('new_reading'))}${m.unit ? ` (${esc(m.unit)})` : ''}"><button class="pill solid" type="submit">${esc(this.t('save'))}</button></form>
+      <div class="sheet-actions"><button class="pill ghost" data-act="close">${esc(this.t('close'))}</button></div>`;
   }
 
   async _mountHome() {
@@ -1895,6 +1972,7 @@ class OrbitFamilyCard extends HTMLElement {
     if (sh.kind === 'stock') inner = this._sheetStock(sh.id);
     if (sh.kind === 'pantry-item') inner = this._sheetPantryItem(sh.id);
     if (sh.kind === 'med') inner = this._sheetMed(sh.id);
+    if (sh.kind === 'meter') inner = this._sheetMeter(sh.id);
     if (sh.kind === 'who-for') inner = this._sheetWhoFor(sh);
     if (sh.kind === 'new-event') inner = `<h2>${esc(this.t('new_event_btn'))}</h2>${this._eventForm(null, sh.day)}`;
     if (!inner) return '';
@@ -2217,6 +2295,10 @@ class OrbitFamilyCard extends HTMLElement {
         break;
       case 'stock-open':
         this._openPantryItem(d.id);
+        break;
+      case 'meter-open':
+        this._ui.sheet = { kind: 'meter', id: d.id };
+        this._render();
         break;
       case 'med-open':
         this._ui.sheet = { kind: 'med', id: d.id };
@@ -2547,6 +2629,15 @@ class OrbitFamilyCard extends HTMLElement {
       this._ui.inputs[`in-pack-${id}`] = '';
       const res = await this._act('adjust_pantry', { item_id: id, delta: size, pack_size: size }, `📦 +${size}`);
       if (res && this._ui.sheet && this._ui.sheet.id === id) this._openPantryItem(id);
+      return;
+    }
+    if (kind === 'meter') {
+      const id = form.dataset.id;
+      const value = Number(String(this._ui.inputs[`in-meter-${id}`] || '').replace(',', '.'));
+      if (!Number.isFinite(value) || value < 0 || String(this._ui.inputs[`in-meter-${id}`] || '').trim() === '') return;
+      this._ui.inputs[`in-meter-${id}`] = '';
+      const res = await this._act('add_meter_reading', { meter_id: id, value }, `📟 ${this.t('reading_saved')}`);
+      if (res && this._ui.sheet && this._ui.sheet.kind === 'meter') { this._ui.sheet = null; this._render(); }
       return;
     }
     if (kind === 'med-amount') {
@@ -2973,6 +3064,9 @@ p { margin: 0; }
 .stock-row.big .stock-btn { width: 72px; height: 72px; font-size: 2.2rem; }
 .stock-row.big .stock-count b { font-size: 2.8rem; }
 .pack-form { margin: 6px 0; }
+.goal-bar { height: 10px; border-radius: 99px; background: var(--o-green-soft); overflow: hidden; }
+.goal-bar span { display: block; height: 100%; border-radius: 99px; background: var(--o-green); }
+.stock.goal .stock-name { align-items: baseline; }
 .warn-text { color: var(--o-amber); font-weight: 700; }
 .toast.link-toast { border: 0; cursor: pointer; font: inherit; display: flex; gap: 10px; align-items: center; }
 .hist-chart { width: 100%; height: 120px; display: block; margin-top: 4px; }
@@ -3064,6 +3158,7 @@ const EDITOR_LABELS = {
     background: 'Hintergrund', background_image: 'Bild-Adresse (bei „Eigenes Bild“)', night_mode: 'Nachtmodus (gedimmt, Uhr groß)',
     night_start: 'Nacht ab (Uhr)', night_end: 'Nacht bis (Uhr)',
     show_meds: 'Medikamente im Reiter „Vorrat“ (nur die für alle freigegebenen)',
+    show_meters: 'Zählerstände im Reiter „Zuhause“', show_goals: 'Sparziele im Reiter „Zuhause“',
     look: 'Aussehen', nav: 'Leiste (Bubble)', kids: 'Kinder-Ansicht für (Vornamen)', daypart: 'Morgens „Guten Morgen“, abends „Für morgen“',
     screensaver: 'Bildschirmschoner nach … Minuten (0 = aus)', screensaver_media: 'Fotos aus Medien (z. B. media-source://media_source/local/fotos)',
   },
@@ -3075,6 +3170,7 @@ const EDITOR_LABELS = {
     background: 'Background', background_image: 'Image address (for “Own image”)', night_mode: 'Night mode (dimmed, big clock)',
     night_start: 'Night from (hour)', night_end: 'Night until (hour)',
     show_meds: 'Medicines on the “Stock” tab (only those shared with everyone)',
+    show_meters: 'Meter readings on the “Home” tab', show_goals: 'Savings goals on the “Home” tab',
     look: 'Look', nav: 'Bar (bubble)', kids: 'Kids view for (first names)', daypart: 'Mornings “Good morning”, evenings “For tomorrow”',
     screensaver: 'Screensaver after … minutes (0 = off)', screensaver_media: 'Photos from Media (e.g. media-source://media_source/local/photos)',
   },
@@ -3143,6 +3239,8 @@ class OrbitFamilyCardEditor extends HTMLElement {
       { name: 'night_end', selector: { number: { min: 0, max: 23, mode: 'box' } } },
       { name: 'daypart', selector: { boolean: {} } },
       { name: 'show_meds', selector: { boolean: {} } },
+      { name: 'show_meters', selector: { boolean: {} } },
+      { name: 'show_goals', selector: { boolean: {} } },
       { name: 'kids', selector: { text: { multiple: true } } },
       { name: 'screensaver', selector: { number: { min: 0, max: 60, mode: 'box', unit_of_measurement: 'min' } } },
       { name: 'screensaver_media', selector: { text: {} } },
@@ -3166,7 +3264,7 @@ class OrbitFamilyCardEditor extends HTMLElement {
       this.appendChild(this._form);
     }
     const data = {
-      show_header: !this.single, show_clock: true, look: 'bubble', nav: 'top', show_meds: true, area_colors: true, theme: 'auto', font_scale: 'normal', background: 'default',
+      show_header: !this.single, show_clock: true, look: 'bubble', nav: 'top', show_meds: true, show_meters: true, show_goals: true, area_colors: true, theme: 'auto', font_scale: 'normal', background: 'default',
       night_mode: false, night_start: 22, night_end: 6, daypart: true, screensaver: 0, ...this._config,
     };
     if (!data.tabs && !this.single) data.tabs = TABS.map(([k]) => k);

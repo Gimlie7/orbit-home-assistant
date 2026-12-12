@@ -22,6 +22,8 @@ integration was added; the German equivalents are shown in brackets.
 | `sensor.<group>_<list>_open` (`_<list>_offen`) | Open items per list; attribute `items` |
 | `sensor.<group>_running_timers` (`_laufende_timer`) | Number of running timers; attribute `timers` |
 | `sensor.<group>_stock_running_low` (`_vorrat_knapp`) | Number of stock items running low or used up; attribute `items` with name, amount, `on_list` |
+| `sensor.<group>_meter_<name>` (`_zahler_<name>`) | Last meter reading (electricity, water, gas, heat). In kWh or m³ it can be used in the Energy dashboard; attributes `last_reading`, `per_day`, `per_year`, `cost_per_year_eur` |
+| `sensor.<group>_savings_goal_<name>` (`_sparziel_<name>`) | Savings goal in percent; attributes `saved_eur`, `target_eur`, `due`, `days_left`, `next_step` |
 
 ## Actions
 
@@ -36,6 +38,7 @@ integration was added; the German equivalents are shown in brackets.
 | `orbit.set_status` | `person`, `status` (`home`, `away`, `late`, `none`) |
 | `orbit.adjust_stock` | `item` (name in the stock, a part is enough), `amount` (default −1) or `set`, optional `threshold` (ask from this number), `to_list` (`ask`, `auto`, `never`), `list` → response `quantity`, `count`, `ask` (now ask whether it should go on the list), `added_to_list` |
 | `orbit.stock_to_list` | `item`, optional `list` – puts it on a shopping list, linked: ticking it off fills the stock up |
+| `orbit.add_meter_reading` | `meter` (name in Orbit, a part is enough), `value`, optional `at` – a second value on the same day replaces the first; below the last reading is refused → response `value`, `unit`, `per_year` |
 | `orbit.refresh` | fetches the latest state immediately |
 
 Lists work with the standard Home Assistant actions: `todo.add_item`, `todo.update_item`, `todo.remove_item`.
@@ -73,8 +76,8 @@ Import with one click, then **Create automation** and fill in the fields:
 | **Everyone left → what is still open** | When the last person has left: what is still due today | [![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FGimlie7%2Forbit-home-assistant%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Forbit%2Fnobody_home_tasks.yaml) |
 | **Morning briefing by voice** | Every morning a speaker reads out the day (with Piper, local) | [![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FGimlie7%2Forbit-home-assistant%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Forbit%2Fmorning_briefing.yaml) |
 | **Task reminder with “Done” buttons** | A person gets their tasks on the phone; ✓ ticks them off in Orbit with points, the notification updates | [![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FGimlie7%2Forbit-home-assistant%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Forbit%2Ftask_reminder.yaml) |
-
 | **Appliance uses up stock** | A measuring plug (e.g. Shelly Plug) notices when the dishwasher or washing machine has finished → −1 tab or pod in the Orbit stock. When it runs low: a question on the phone “Put it on the shopping list?” – or straight onto the list | [![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FGimlie7%2Forbit-home-assistant%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Forbit%2Fappliance_stock.yaml) |
+| **Meter reading to Orbit** | Once a month (or week, or day) the value of a meter sensor in Home Assistant goes into the matching meter in Orbit – usage per month, projection and costs without reading the meter | [![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FGimlie7%2Forbit-home-assistant%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Forbit%2Fmeter_reading.yaml) |
 
 The “Done” buttons need the Home Assistant app on the phone. Create one automation per person.
 
