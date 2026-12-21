@@ -37,7 +37,7 @@
  * `strategy: { type: custom:orbit }` (baut die Seite „Familie“ von selbst).
  */
 
-const VERSION = '0.10.0';
+const VERSION = '0.10.1';
 
 const DE = {
   today: 'Heute', tasks: 'Aufgaben', calendar: 'Kalender', shopping: 'Einkauf', recipes: 'Rezepte', timer: 'Timer',
@@ -84,6 +84,7 @@ const DE = {
   no_pantry: 'Der Vorrat ist leer — Artikel legt ihr in der Orbit-App an.', no_pantry_match: 'Nichts gefunden.',
   on_list: 'auf der Liste', stock_left: 'noch', stock_ask: 'Auf die Einkaufsliste setzen?', stock_to_list: 'Auf die Liste',
   stock_later: 'Später', stock_empty: 'aufgebraucht', stock_low_n: 'im Vorrat knapp', expires_soon: 'läuft ab',
+  fill_full: 'Wieder voll (100 %)', fill_less: 'Eine Stufe weniger', fill_more: 'Eine Stufe mehr',
   per_pack: 'Packung', not_countable: 'wird gewogen — in der App ändern',
   meds: 'Medikamente', add_pack: '+1 Packung', pack_of: 'Stück je Packung', pack_ask: 'Wie viele sind in einer Packung?',
   best_before: 'Haltbar bis', expired_since: 'abgelaufen', days_left_n: 'noch', days: 'Tage', day1: 'Tag',
@@ -145,6 +146,7 @@ const EN = {
   no_pantry: 'The stock is empty — add items in the Orbit app.', no_pantry_match: 'Nothing found.',
   on_list: 'on the list', stock_left: 'left:', stock_ask: 'Put it on the shopping list?', stock_to_list: 'Add to list',
   stock_later: 'Later', stock_empty: 'used up', stock_low_n: 'running low', expires_soon: 'expires',
+  fill_full: 'Full again (100 %)', fill_less: 'One step less', fill_more: 'One step more',
   per_pack: 'pack', not_countable: 'weighed — change it in the app',
   meds: 'Medicines', add_pack: '+1 pack', pack_of: 'pieces per pack', pack_ask: 'How many are in one pack?',
   best_before: 'Best before', expired_since: 'expired', days_left_n: '', days: 'days left', day1: 'day left',
@@ -1381,9 +1383,9 @@ class OrbitFamilyCard extends HTMLElement {
     }
     return `<div class="stock clickable ${state}" ${open}>${name}
       <div class="stock-row">
-        <button class="stock-btn" data-act="stock" data-id="${esc(p.id)}" data-delta="${-step}" ${count <= 0 ? 'disabled' : ''} aria-label="−${step}">−</button>
-        <div class="stock-count"><b>${count}</b><span>${esc(unit)}${step > 1 ? ` · ${step}/${esc(this.t('per_pack'))}` : ''}</span></div>
-        <button class="stock-btn" data-act="stock" data-id="${esc(p.id)}" data-delta="${step}" aria-label="+${step}">+</button>
+        <button class="stock-btn" data-act="stock" data-id="${esc(p.id)}" data-delta="${-step}" ${count <= 0 ? 'disabled' : ''} aria-label="${p.fill ? esc(this.t('fill_less')) : `−${step}`}">−</button>
+        <div class="stock-count"><b>${count}</b><span>${esc(unit)}${step > 1 && !p.fill ? ` · ${step}/${esc(this.t('per_pack'))}` : ''}</span></div>
+        <button class="stock-btn" data-act="stock" data-id="${esc(p.id)}" data-delta="${step}" ${p.fill && count >= 100 ? 'disabled' : ''} aria-label="${p.fill ? esc(this.t('fill_more')) : `+${step}`}">+</button>
       </div>
       <div class="chips">${badges}${!p.onList && (p.low || p.empty) ? `<button class="pill mini" data-act="stock-list" data-id="${esc(p.id)}">🛒 ${esc(this.t('stock_to_list'))}</button>` : ''}</div></div>`;
   }
@@ -1521,14 +1523,17 @@ class OrbitFamilyCard extends HTMLElement {
       const rest = days < 0 ? this.t('expired_since') : days === 0 ? this.t('today') : `${this.t('days_left_n')} ${days} ${this.t(days === 1 ? 'day1' : 'days')}`.trim();
       expiry = `<p class="${days < 0 ? 'bad-text' : days <= 3 ? 'warn-text' : 'muted'}">⏳ ${esc(this.t('best_before'))} ${esc(when)} · ${esc(rest)}</p>`;
     }
-    const packBtn = p.packSize
+    // Füllstand (0.10.1): statt „+1 Packung“ einmal „Wieder voll“ — Stufen gibt es nur beim −/+.
+    const packBtn = p.fill
+      ? `<button class="pill solid" data-act="stock" data-id="${esc(p.id)}" data-set="100" ${count >= 100 ? 'disabled' : ''}>🧴 ${esc(this.t('fill_full'))}</button>`
+      : p.packSize
       ? `<button class="pill solid" data-act="stock" data-id="${esc(p.id)}" data-delta="${p.packSize}">📦 ${esc(this.t('add_pack'))} (${p.packSize})</button>`
       : `<form class="add pack-form" data-form="pack" data-id="${esc(p.id)}"><input id="in-pack-${esc(p.id)}" type="number" min="1" max="9999" inputmode="numeric" placeholder="${esc(this.t('pack_ask'))}"><button class="pill solid" type="submit">📦 ${esc(this.t('add_pack'))}</button></form>`;
     const counter = countable
       ? `<div class="stock-row big">
-          <button class="stock-btn" data-act="stock" data-id="${esc(p.id)}" data-delta="${-step}" ${count <= 0 ? 'disabled' : ''} aria-label="−${step}">−</button>
+          <button class="stock-btn" data-act="stock" data-id="${esc(p.id)}" data-delta="${-step}" ${count <= 0 ? 'disabled' : ''} aria-label="${p.fill ? esc(this.t('fill_less')) : `−${step}`}">−</button>
           <div class="stock-count"><b>${count}</b><span>${esc(p.unit || '')}</span></div>
-          <button class="stock-btn" data-act="stock" data-id="${esc(p.id)}" data-delta="${step}" aria-label="+${step}">+</button>
+          <button class="stock-btn" data-act="stock" data-id="${esc(p.id)}" data-delta="${step}" ${p.fill && count >= 100 ? 'disabled' : ''} aria-label="${p.fill ? esc(this.t('fill_more')) : `+${step}`}">+</button>
         </div>${packBtn}`
       : `<p class="stock-qty">${esc(p.quantity)}</p><p class="muted small">${esc(this.t('not_countable'))}</p>`;
     const list = p.onList
@@ -2277,7 +2282,7 @@ class OrbitFamilyCard extends HTMLElement {
       case 'stock': {
         ev.stopPropagation();
         const inItem = this._ui.sheet && this._ui.sheet.kind === 'pantry-item';
-        const res = await this._act('adjust_pantry', { item_id: d.id, delta: Number(d.delta) });
+        const res = await this._act('adjust_pantry', d.set != null ? { item_id: d.id, set: Number(d.set) } : { item_id: d.id, delta: Number(d.delta) });
         // Unter den Mindestbestand gefallen oder aufgebraucht: nachfragen, ob es auf die Einkaufsliste soll.
         if (res && res.ask) {
           this._ui.sheet = { kind: 'stock', id: d.id };
